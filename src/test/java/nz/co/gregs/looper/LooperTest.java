@@ -55,6 +55,8 @@ public class LooperTest {
     assertThat(looper.isLimited(), is(false));
     assertThat(looper.getEndTime(), nullValue());
     assertThat(looper.getStartTime(), nullValue());
+    assertThat(looper.getFirstException(), nullValue());
+    assertThat(looper.getLastException(), nullValue());
   }
 
   @Test
@@ -105,15 +107,44 @@ public class LooperTest {
   }
 
   @Test
+  public void testResetRestoresDefaultValues() {
+    Looper looper = Looper.loopUntilSuccessOrLimit(1);
+    looper.loop((index) -> {
+    });
+    assertThat(looper.attempts(), is(1));
+    assertThat(looper.getSuccessfulLoops(), is(1));
+    assertThat(looper.isInfiniteLoopsPermitted(), is(false));
+    assertThat(looper.isLimited(), is(true));
+    assertThat(looper.getEndTime(), greaterThan(Instant.now().minusSeconds(10)));
+    assertThat(looper.getStartTime(), greaterThan(Instant.now().minusSeconds(20)));
+    assertThat(looper.elapsedTime(), greaterThan(Duration.ZERO));
+    
+    looper.reset();
+    // should all be default values
+    assertThat(looper.attempts(), is(0));
+    assertThat(looper.getSuccessfulLoops(), is(0));
+    assertThat(looper.getEndTime(), nullValue());
+    assertThat(looper.getStartTime(), nullValue());
+    assertThat(looper.getFirstException(), nullValue());
+    assertThat(looper.getLastException(), nullValue());
+    
+    // should all be the set values
+    assertThat(looper.isInfiniteLoopsPermitted(), is(false));
+    assertThat(looper.isLimited(), is(true));
+    assertThat(looper.getLoopVariable().maxAttemptsAllowed(), is(1));
+
+  }
+
+  @Test
   public void testLoopReachesIntendedMax() {
     final int intendedAttempts = 10;
 
     Looper looper = Looper.loopUntilSuccessOrLimit(intendedAttempts);
     assertThat(looper.attempts(), is(0));
 
-    looper.loop((index)
-            -> System.out.println("testLoop: attempt " + looper.attempts())
-    );
+    looper.loop((index) -> {
+      // do nothing 1000 times
+    });
     assertThat(looper.attempts(), is(intendedAttempts));
   }
 
@@ -133,7 +164,7 @@ public class LooperTest {
     // Create the Looper
     Looper looper = Looper.loopUntilSuccessOrLimit(intendedAttempts);
     // Create the method to loop over
-    final Consumer<LoopVariable> action = (state) -> {
+    final Looper.Action action = (state) -> {
     };
     // loop over the action
     looper.loop(action);
@@ -211,7 +242,7 @@ public class LooperTest {
     looper.reset();
     looper.loop(
             (index) -> {
-              System.out.println("this is working");
+//              System.out.println("this is working");
             },
             (index) -> {
               return looper.attempts() >= intendedAttempts;
@@ -232,11 +263,6 @@ public class LooperTest {
     final int millis = 50;
     Looper looper = Looper.loopUntilSuccessOrLimit(Instant.now().plusMillis(millis));
     looper.loop((state) -> {
-//			try {
-//				Thread.sleep(10);
-//			} catch (InterruptedException ex) {
-//				Logger.getLogger(LooperTest.class.getName()).log(Level.SEVERE, null, ex);
-//			}
     });
     final Instant now = Instant.now();
     final StopWatch stopWatch = looper.getLoopVariable().getStopWatch();
@@ -272,10 +298,23 @@ public class LooperTest {
     Looper looper = Looper.loopUntilLimit(values.length);
     looper.loop(
             (in) -> {
-              System.out.println(in.attempts()+"/"+(in.index())+" |values: "+values[in.index()]);
               assertThat(values[in.index()], is(values[in.index()]));
               assertThat(in.index(),is(in.attempts()-1));
             });
     assertThat(looper.attempts(), is(values.length));
+  }
+  
+  @Test
+  public void testExceptionLoggingAndRetrieval(){
+    String[] values = {"10\\00", "117090058", "117970084", "170,9 + 58", "179,7 + 84", "Flensburg Weiche, W 203 - Flensburg Grenze", "Flensburg-Weiche - Flensb. Gr", "Albert \"The Pain\" Hallsburg"};
+    Looper looper = Looper.loopUntilLimit(values.length);
+    looper.loop(
+            (in) -> {
+              in.logException(new Exception(""+in.attempts()));
+            });
+    assertThat(looper.attempts(), is(values.length));
+    assertThat(looper.hasFailed(), is(false));
+    assertThat(looper.getLoopVariable().getFirstException().getMessage(), is("1"));
+    assertThat(looper.getLoopVariable().getLastException().getMessage(), is(""+looper.attempts()));
   }
 }
