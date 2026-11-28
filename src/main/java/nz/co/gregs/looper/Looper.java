@@ -30,7 +30,6 @@
  */
 package nz.co.gregs.looper;
 
-import java.io.Serializable;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.function.Function;
@@ -45,22 +44,20 @@ import java.util.function.Consumer;
  *
  * @author gregorygraham
  */
-public class Looper implements Serializable {
-
-	private static final long serialVersionUID = 1L;
+public class Looper {
 
 	private final LoopVariable currentState = new LoopVariable();
 
-	private Consumer<LoopVariable> action = doNothing();
-	private Function<LoopVariable, Boolean> test = returnFalse();
+	private  Action action = doNothing();
+	private Test test = returnFalse();
 	private Boolean stopOnSuccess = true;
 	private Boolean stopOnFailure = false;
-	private Consumer<LoopVariable> allTestsSuccessfulAction;
-	private Consumer<LoopVariable> someTestsSuccessfulAction;
-	private Consumer<LoopVariable> allTestsFailedAction;
-	private Consumer<LoopVariable> someTestsFailedAction;
-	private Consumer<LoopVariable> successfulTestAction = doNothing();
-	private Consumer<LoopVariable> failedTestAction = doNothing();
+	private Action allTestsSuccessfulAction;
+	private Action someTestsSuccessfulAction;
+	private Action allTestsFailedAction;
+	private Action someTestsFailedAction;
+	private Action successfulTestAction = doNothing();
+	private Action failedTestAction = doNothing();
 
 	private Looper() {
 	}
@@ -134,12 +131,12 @@ public class Looper implements Serializable {
 		return new Looper();
 	}
 
-	private static Consumer<LoopVariable> doNothing() {
+	private static Action doNothing() {
 		return (index) -> {
 		};
 	}
 
-	private static Function<LoopVariable, Boolean> returnFalse() {
+	private static Test returnFalse() {
 		return (d) -> {
 			return false;
 		};
@@ -149,16 +146,6 @@ public class Looper implements Serializable {
 		currentState.reset();
 	}
 
-//	/**
-//	 * Checks the whether the loop is still needed (that is {@link #done()} has
-//	 * not been called) and if the loop has exceeded the maximum attempts (if a
-//	 * max is defined).
-//	 *
-//	 * @return true if the loop is still needed.
-//	 */
-//	private boolean isNeeded() {
-//		return currentState.isNeeded();
-//	}
 	/**
 	 * The number of loops started.
 	 *
@@ -253,7 +240,7 @@ public class Looper implements Serializable {
 	 *
 	 * @param action the action to perform with a loop
 	 */
-	public void loop(Consumer<LoopVariable> action) {
+	public void loop(Action action) {
 		loop(action, returnFalse());
 	}
 
@@ -284,7 +271,7 @@ public class Looper implements Serializable {
 	 * @param test the test to check, if TRUE the loop will be terminated, if
 	 * FALSE the loop will continue
 	 */
-	public void loop(Consumer<LoopVariable> action, Function<LoopVariable, Boolean> test) {
+	public void loop(Action action, Test test) {
 		loop(action, test, doNothing(), doNothing());
 	}
 
@@ -320,7 +307,7 @@ public class Looper implements Serializable {
 	 * FALSE the loop will continue
 	 * @param completion the action to perform immediately after the loop
 	 */
-	public void loop(Consumer<LoopVariable> action, Function<LoopVariable, Boolean> test, Consumer<LoopVariable> completion) {
+	public void loop(Action action, Test test, Action completion) {
 		loop(action, test, completion, completion);
 	}
 
@@ -368,7 +355,7 @@ public class Looper implements Serializable {
 	 * @param unsuccessfulCompletion the action to perform immediately after the
 	 * loop if the test fails after completion
 	 */
-	public void loop(Consumer<LoopVariable> action, Function<LoopVariable, Boolean> test, Consumer<LoopVariable> successfulCompletion, Consumer<LoopVariable> unsuccessfulCompletion) {
+	public void loop(Action action, Test test, Action successfulCompletion, Action unsuccessfulCompletion) {
 		this.withAction(action)
 				.withTest(test)
 				.withSomeTestsSuccessfulAction(successfulCompletion)
@@ -377,13 +364,21 @@ public class Looper implements Serializable {
 	}
 
 	public void loop() {
-		Boolean testSuccessful;
-		while (currentState.attempt()) {
-//			currentState.attempt();
-			action.accept(currentState.copy());
-			testSuccessful = test.apply(currentState.copy());
-			currentState.addTestResult(testSuccessful);
-			if (testSuccessful) {
+    while (currentState.attempt()) {
+      final LoopVariable currentLoop = currentState.copy();
+      action.accept(currentLoop);
+//      try {
+        currentState.addTestResult(test.apply(currentLoop));
+        if(currentLoop.getLastException()!=null){
+          currentState.logException(currentLoop.getLastException());
+          currentState.addTestResult(false);
+        }
+//      } catch (Exception e) {
+//        currentState.logException(e);
+//        currentState.addTestResult(false);
+//      }
+			currentState.addTestResult(currentLoop.hasSucceeded());
+			if (currentState.hasSucceeded()) {
 				if (stopOnSuccess) {
 					currentState.done();
 				}
@@ -423,17 +418,17 @@ public class Looper implements Serializable {
 		currentState.incrementIndex();
 	}
 
-	public Looper withAction(Consumer<LoopVariable> action) {
+	public Looper withAction(Action action) {
 		this.action = action;
 		return this;
 	}
 
-	public Looper withSuccessfulTestAction(Consumer<LoopVariable> action) {
+	public Looper withSuccessfulTestAction(Action action) {
 		this.successfulTestAction = action;
 		return this;
 	}
 
-	public Looper withFailedTestAction(Consumer<LoopVariable> action) {
+	public Looper withFailedTestAction(Action action) {
 		this.failedTestAction = action;
 		return this;
 	}
@@ -448,27 +443,27 @@ public class Looper implements Serializable {
 		return this;
 	}
 
-	public Looper withTest(Function<LoopVariable, Boolean> test) {
+	public Looper withTest(Test test) {
 		this.test = test;
 		return this;
 	}
 
-	public Looper withAllTestsSuccessfulAction(Consumer<LoopVariable> action) {
+	public Looper withAllTestsSuccessfulAction(Action action) {
 		this.allTestsSuccessfulAction = action;
 		return this;
 	}
 
-	public Looper withSomeTestsSuccessfulAction(Consumer<LoopVariable> action) {
+	public Looper withSomeTestsSuccessfulAction(Action action) {
 		this.someTestsSuccessfulAction = action;
 		return this;
 	}
 
-	public Looper withAllTestsFailedAction(Consumer<LoopVariable> action) {
+	public Looper withAllTestsFailedAction(Action action) {
 		this.allTestsFailedAction = action;
 		return this;
 	}
 
-	public Looper withSomeTestsFailedAction(Consumer<LoopVariable> action) {
+	public Looper withSomeTestsFailedAction(Action action) {
 		this.someTestsFailedAction = action;
 		return this;
 	}
@@ -502,4 +497,24 @@ public class Looper implements Serializable {
 	public LoopVariable getLoopVariable() {
 		return this.currentState;
 	}
+
+  public boolean hasFailed() {
+   return currentState.hasFailed();
+  }
+  
+  public Exception getFirstException(){
+    return currentState.getFirstException();
+  }
+
+  public Exception getLastException(){
+    return currentState.getLastException();
+  }
+
+  public static interface Test extends Function<LoopVariable,Boolean>{
+
+  }
+
+  public static interface Action extends Consumer<LoopVariable>{
+
+  }
 }

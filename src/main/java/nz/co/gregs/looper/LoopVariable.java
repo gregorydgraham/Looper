@@ -58,8 +58,10 @@ public class LoopVariable implements Serializable {
 	ArrayList<Boolean> testResults = new ArrayList<Boolean>(0);
 	HashMap<Integer, Boolean> successfulTests = new HashMap<Integer, Boolean>(0);
 	HashMap<Integer, Boolean> failedTests = new HashMap<Integer, Boolean>(0);
-	private StopWatch stopWatch = StopWatch.unstarted();
+	private transient StopWatch stopWatch = StopWatch.unstarted();
 	private boolean failed = false;
+  private Exception lastException;
+  private Exception firstException;
 
 	protected LoopVariable copy() {
 		LoopVariable result = new LoopVariable();
@@ -75,6 +77,8 @@ public class LoopVariable implements Serializable {
 		result.allTestsFailed = allTestsFailed;
 		result.someTestFailed = someTestFailed;
 		result.testResults.addAll(testResults);
+    result.firstException = this.firstException;
+    result.lastException = lastException;
 
 		return result;
 	}
@@ -278,11 +282,23 @@ public class LoopVariable implements Serializable {
 	 *
 	 * Max attempts is not reset.
 	 */
-	public void reset() {
-		tries = 0;
-		done = false;
-		stopWatch.blank();
-	}
+	public final void reset() {
+    tries = 0;
+    done = false;
+    stopWatch.blank();
+    index = 0;
+    allTestsSuccessful = true;
+    someTestSuccessful = false;
+    allTestsFailed = true;
+    someTestFailed = false;
+    testResults.clear();
+    successfulTests.clear();
+    failedTests.clear();
+    stopWatch = StopWatch.unstarted();
+    failed = false;
+    lastException = null;
+    firstException = null;
+  }
 
 	/**
 	 * Returns TRUE if the loop will stop after a maximum number of attempts
@@ -410,6 +426,25 @@ public class LoopVariable implements Serializable {
 	}
 	
 	public boolean hasSucceeded(){
-		return done;
+    return someTestSuccessful;
 	}
+
+  public void failedWithException(Exception ex) {
+    logException(ex);
+    failed();
+  }
+
+  public synchronized void logException(Exception ex) {
+    lastException = ex;
+    if (firstException == null){
+      firstException = ex;
+    }
+  }
+
+  public Exception getLastException() {
+    return lastException;
+  }
+  public Exception getFirstException() {
+    return firstException;
+  }
 }
