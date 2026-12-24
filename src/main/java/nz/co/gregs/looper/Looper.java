@@ -367,16 +367,11 @@ public class Looper {
     while (currentState.attempt()) {
       final LoopVariable currentLoop = currentState.copy();
       action.accept(currentLoop);
-//      try {
         currentState.addTestResult(test.apply(currentLoop));
         if(currentLoop.getLastException()!=null){
           currentState.logException(currentLoop.getLastException());
           currentState.addTestResult(false);
         }
-//      } catch (Exception e) {
-//        currentState.logException(e);
-//        currentState.addTestResult(false);
-//      }
 			currentState.addTestResult(currentLoop.hasSucceeded());
 			if (currentState.hasSucceeded()) {
 				if (stopOnSuccess) {
