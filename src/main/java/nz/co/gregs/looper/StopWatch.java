@@ -70,6 +70,12 @@ public class StopWatch implements Cloneable {
 		}
 	}
 
+	private void end(Instant now) {
+		if (endTime == null) {
+			endTime = now;
+		}
+	}
+
 	public void stop() {
 		end();
 	}
@@ -157,9 +163,10 @@ public class StopWatch implements Cloneable {
 		if (timeOutInstant == null) {
 			return false;
 		}
-		final boolean timedOut = Instant.now().isAfter(timeOutInstant);
+    final Instant now = Instant.now();
+		final boolean timedOut = now.isAfter(timeOutInstant);
 		if (timedOut){
-			end();
+			end(now);
 		}
 		return timedOut;
 	}
