@@ -37,165 +37,255 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
+ * A class to manage timing.
  *
  * @author gregorygraham
  */
 public class StopWatch implements Cloneable {
 
-	private Instant startTime = Instant.now();
-	private Instant endTime = null;
-	private Instant timeOutInstant = null;
-	private Duration timeOutDuration;
+  private Instant startTime = Instant.now();
+  private Instant endTime = null;
+  private Instant timeOutInstant = null;
+  private Duration timeOutDuration;
 
-	private StopWatch() {
-	}
+  private StopWatch() {
+  }
 
-	public static StopWatch start() {
-		return new StopWatch();
-	}
+  /**
+   * Creates and starts a new StopWatch.
+   *
+   * @return a new running StopWatch.
+   */
+  public static StopWatch start() {
+    return new StopWatch();
+  }
 
-	public static StopWatch stopwatch() {
-		return start();
-	}
+  /**
+   * Creates and starts a new StopWatch.
+   *
+   * @return a new running StopWatch.
+   */
+  public static StopWatch stopwatch() {
+    return start();
+  }
 
-	protected static StopWatch unstarted() {
-		StopWatch unstarted = start();
-		unstarted.startTime = null;
-		return unstarted;
-	}
+  /**
+   * Creates a new StopWatch but does not start it.
+   *
+   * @return a new stopped StopWatch.
+   */
+  protected static StopWatch unstarted() {
+    StopWatch unstarted = start();
+    unstarted.startTime = null;
+    return unstarted;
+  }
 
-	public void end() {
-		if (endTime == null) {
-			endTime = Instant.now();
-		}
-	}
+  /**
+   * Tell the StopWatch to record an end time.
+   */
+  public void end() {
+    if (endTime == null) {
+      endTime = Instant.now();
+    }
+  }
 
-	private void end(Instant now) {
-		if (endTime == null) {
-			endTime = now;
-		}
-	}
+  private void end(Instant now) {
+    if (endTime == null) {
+      endTime = now;
+    }
+  }
 
-	public void stop() {
-		end();
-	}
+  /**
+   * Tell the StopWatch to record an end time.
+   */
+  public void stop() {
+    end();
+  }
 
-	public void setTimeout(Instant timeout) {
-		timeOutInstant = timeout;
-	}
+  /**
+   * Tell the StopWatch timeout at the specified instant.
+   *
+   * <p>
+   * A timed out StopWatch will always return true when {@link #timedOut() } is called.</p>
+   *
+   * @param timeout the Instant to time out at.
+   */
+  public void setTimeout(Instant timeout) {
+    timeOutInstant = timeout;
+    if (startTime != null) {
+      timeOutDuration = startTime.until(timeOutInstant);
+    }
+  }
 
-	public void setTimeout(Duration timeout) {
-		timeOutDuration = timeout;
-	}
+  /**
+   * Tell the StopWatch timeout at the specified instant.
+   *
+   * <p>
+   * A timed out StopWatch will always return true when {@link #timedOut() } is called.</p>
+   *
+   * @param timeout the Duration for the StopWatch to persist for.
+   */
+  public void setTimeout(Duration timeout) {
+    timeOutDuration = timeout;
+    if (startTime != null) {
+      timeOutInstant = startTime.plus(timeOutDuration);
+    }
+  }
 
-	public long splitTime() {
-		return Instant.now().toEpochMilli() - startTime.toEpochMilli();
-	}
+  /**
+   * The current duration in milliseconds.
+   *
+   * @return the elapsed time in milliseconds
+   */
+  public long splitTime() {
+    return Instant.now().toEpochMilli() - startTime.toEpochMilli();
+  }
 
-	public long lapTime() {
-		return splitTime();
-	}
+  /**
+   * The current duration in milliseconds.
+   *
+   * @return the elapsed time in milliseconds
+   */
+  public long lapTime() {
+    return splitTime();
+  }
 
-	/**
-	 * The duration in milliseconds.
-	 * 
-	 * @return the elapsed time in milliseconds
-	 */
-	public long duration() {
-		end();
-		long dur = endTime.toEpochMilli() - startTime.toEpochMilli();
-		return dur;
-	}
+  /**
+   * The entire, or split time, duration in as a Duration.
+   *
+   * @return the elapsed time.
+   */
+  public Duration duration() {
+    Duration duration = Duration.ZERO;
+    if (startTime != null) {
+      if (endTime != null) {
+        duration = startTime.until(endTime);
+      } else {
+        duration = startTime.until(Instant.now());
+      }
+    }
+    return duration;
+  }
 
-	public void reset() {
-		restart();
-	}
+  /**
+   * Restart the StopWatch with no end time and a start time of now.
+   *
+   */
+  public void restart() {
+    endTime = null;
+    startTime = Instant.now();
+  }
 
-	public void restart() {
-		endTime = null;
-		startTime = Instant.now();
-	}
+  /**
+   * stop the StopWatch with no end time and no start time.
+   *
+   */
+  protected void blank() {
+    endTime = null;
+    startTime = null;
+  }
 
-	protected void blank() {
-		endTime = null;
-		startTime = null;
-	}
+  /**
+   * Use this StopWatch to time a particular operation.
+   *
+   * @param <RESULT> the type of result of the operation
+   * @param operation the operation that is to be timed.
+   * @return the result of the operation.
+   */
+  public <RESULT> RESULT time(Supplier<RESULT> operation) {
+    restart();
+    RESULT result = operation.get();
+    stop();
+    return result;
+  }
 
-	public void report() {
-		stop();
-		System.out.println("DURATION: " + duration());
-	}
+  /**
+   * Use this StopWatch to time a particular operation.
+   *
+   * @param operation the operation that is to be timed.
+   */
+  public void time(Runnable operation) {
+    restart();
+    operation.run();
+    stop();
+  }
 
-	public void reportSplitTime() {
-		System.out.println("SPLIT TIME: " + splitTime());
-	}
+  /**
+   * Returns the time at which this StopWatch started.
+   *
+   * @return the StopWatch start time
+   */
+  public Instant startTime() {
+    return startTime;
+  }
 
-	public static void sleepFor(long millis) {
-		try {
-			Thread.sleep(millis);
-		} catch (InterruptedException ex) {
-			Logger.getLogger(StopWatch.class.getName()).log(Level.SEVERE, null, ex);
-		}
-	}
+  /**
+   * Returns the time at which this StopWatch was stopped.
+   *
+   * @return the StopWatch end time
+   */
+  public Instant endTime() {
+    return endTime;
+  }
 
-	public <RESULT> RESULT time(Supplier<RESULT> supplier) {
-		restart();
-		RESULT result = supplier.get();
-		stop();
-		return result;
-	}
-
-	public void time(Runnable supplier) {
-		restart();
-		supplier.run();
-		stop();
-	}
-
-	public Instant startTime() {
-		return startTime;
-	}
-
-	public Instant endTime() {
-		return endTime;
-	}
-
-	public boolean timedOut() {
-		if (timeOutInstant == null) {
-			return false;
-		}
+  /**
+   * If a timeout has been set with {@link #setTimeout(java.time.Duration) } or {@link #setTimeout(java.time.Instant) },
+   * and the timeout has been exceeded, this method will return true.
+   *
+   * <p>
+   * Otherwise it will return false.</p>
+   *
+   * @return
+   */
+  public TimeOut timedOut() {
+    if (timeOutInstant == null) {
+      return TimeOut.NotLimited;
+    }
     final Instant now = Instant.now();
-		final boolean timedOut = now.isAfter(timeOutInstant);
-		if (timedOut){
-			end(now);
-		}
-		return timedOut;
-	}
+    final boolean timedOut = now.isAfter(timeOutInstant);
+    if (timedOut) {
+      end(now);
+    }
+    return timedOut ? TimeOut.TimedOut : TimeOut.StillGood;
+  }
 
-	public StopWatch copy() {
-		try {
-			return (StopWatch) clone();
-		} catch (CloneNotSupportedException ex) {
-			Logger.getLogger(StopWatch.class.getName()).log(Level.SEVERE, null, ex);
-		}
-		return null;
-	}
+  /**
+   * Copy this StopWatch.
+   *
+   * @return a new StopWatch based on the original object.
+   */
+  public StopWatch copy() {
+    try {
+      return clone();
+    } catch (CloneNotSupportedException ex) {
+      Logger.getLogger(StopWatch.class.getName()).log(Level.SEVERE, null, ex);
+    }
+    return null;
+  }
 
-	@Override
-	public Object clone() throws CloneNotSupportedException {
-		return super.clone();
-	}
+  @Override
+  public StopWatch clone() throws CloneNotSupportedException {
+    return (StopWatch) super.clone();
+  }
 
-	void startIfNeeded() {
-		if (startTime == null) {
-			startTime = Instant.now();
-			if(timeOutDuration !=null){
-				timeOutInstant = startTime.plus(timeOutDuration);
-			}
-		}
-	}
+  protected void startIfNeeded() {
+    if (startTime == null) {
+      startTime = Instant.now();
+      if (timeOutDuration != null) {
+        timeOutInstant = startTime.plus(timeOutDuration);
+      }
+    }
+  }
 
-	public Instant getTimeout() {
-		return timeOutInstant;
-	}
+  /**
+   * Return the instant set to be the time out instant.
+   * <p>
+   * This value may have been calculated from the start time and the time out duration.</p>
+   *
+   * @return the time out Instant
+   */
+  public Instant getTimeout() {
+    return timeOutInstant;
+  }
 
 }
