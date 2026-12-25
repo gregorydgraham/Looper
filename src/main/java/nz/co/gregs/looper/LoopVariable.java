@@ -113,7 +113,7 @@ public class LoopVariable implements Serializable {
 	 * @return true if the loop is still done.
 	 */
 	public boolean isNeeded() {
-		final boolean needed = !done && !failed && !tooManyAttempts() && !stopWatch.timedOut();
+		final boolean needed = !done && !failed && !tooManyAttempts() && !stopWatch.timedOut().hasTimedOut();
 		return needed;
 	}
 
