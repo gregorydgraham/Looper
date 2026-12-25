@@ -30,7 +30,6 @@
  */
 package nz.co.gregs.looper;
 
-import java.io.Serializable;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -42,9 +41,7 @@ import java.util.HashMap;
  *
  * @author gregorygraham
  */
-public class LoopVariable implements Serializable {
-
-	private static final long serialVersionUID = 1L;
+public class LoopVariable {
 
 	private boolean done = false;
 	private int maxAttemptsAllowed = 1000;
