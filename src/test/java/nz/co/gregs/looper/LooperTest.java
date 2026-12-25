@@ -375,7 +375,7 @@ public class LooperTest {
     var aBitLongerThanTheTimeout = Duration.ofMillis(millis + 1);
     assertThat(durationOfLoop, lessThan(aBitLongerThanTheTimeout));
 
-    assertThat(looper.getLoopVariable().getStopWatch().timedOut(), is(true));
+    assertThat(looper.getLoopVariable().getStopWatch().timedOut(), is(TimeOut.TimedOut));
   }
 
   /**
@@ -400,7 +400,8 @@ public class LooperTest {
     final Duration aBitLongerThanTheTimeout = Duration.ofMillis(millis + 1);
     assertThat(durationOfLoop, lessThan(aBitLongerThanTheTimeout));
 
-    assertThat(looper.getLoopVariable().getStopWatch().timedOut(), is(true));
+    assertThat(looper.getLoopVariable().getStopWatch().timedOut(), is(TimeOut.TimedOut));
+    assertThat(looper.getLoopVariable().getStopWatch().timedOut().hasTimedOut(), is(true));
   }
 
   /**
