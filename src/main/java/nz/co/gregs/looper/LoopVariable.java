@@ -36,250 +36,244 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 /**
- * Implements the variables need for a while/for loop combination with start and
- * end times, counting of loop attempts and successes, and more.
+ * Implements the variables need for a while/for loop combination with start and end times, counting of loop attempts
+ * and successes, and more.
  *
- * @author gregorygraham
+ * @author Gregory Graham
  */
 public class LoopVariable {
 
-	private boolean done = false;
-	private int maxAttemptsAllowed = 1000;
-	private boolean limitMaxAttempts = true;
-	private int tries = 0;
-	private int index = 0;
-	private boolean allTestsSuccessful = true;
-	private boolean someTestSuccessful = false;
-	private boolean allTestsFailed = true;
-	private boolean someTestFailed = false;
-	ArrayList<Boolean> testResults = new ArrayList<Boolean>(0);
-	HashMap<Integer, Boolean> successfulTests = new HashMap<Integer, Boolean>(0);
-	HashMap<Integer, Boolean> failedTests = new HashMap<Integer, Boolean>(0);
-	private transient StopWatch stopWatch = StopWatch.unstarted();
-	private boolean failed = false;
+  private boolean done = false;
+  private int maxAttemptsAllowed = 1000;
+  private boolean limitMaxAttempts = true;
+  private int tries = 0;
+  private int index = 0;
+  private boolean allTestsSuccessful = true;
+  private boolean someTestSuccessful = false;
+  private boolean allTestsFailed = true;
+  private boolean someTestFailed = false;
+  ArrayList<Boolean> testResults = new ArrayList<Boolean>(0);
+  HashMap<Integer, Boolean> successfulTests = new HashMap<Integer, Boolean>(0);
+  HashMap<Integer, Boolean> failedTests = new HashMap<Integer, Boolean>(0);
+  private transient StopWatch stopWatch = StopWatch.unstarted();
+  private boolean failed = false;
   private Exception lastException;
   private Exception firstException;
 
-	protected LoopVariable copy() {
-		LoopVariable result = new LoopVariable();
-		result.done = done;
-		result.failed = failed;
-		result.maxAttemptsAllowed = maxAttemptsAllowed;
-		result.limitMaxAttempts = limitMaxAttempts;
-		result.tries = tries;
-		result.stopWatch = stopWatch.copy();
-		result.index = index;
-		result.allTestsSuccessful = allTestsSuccessful;
-		result.someTestSuccessful = someTestSuccessful;
-		result.allTestsFailed = allTestsFailed;
-		result.someTestFailed = someTestFailed;
-		result.testResults.addAll(testResults);
+  protected LoopVariable copy() {
+    LoopVariable result = new LoopVariable();
+    result.done = done;
+    result.failed = failed;
+    result.maxAttemptsAllowed = maxAttemptsAllowed;
+    result.limitMaxAttempts = limitMaxAttempts;
+    result.tries = tries;
+    result.stopWatch = stopWatch.copy();
+    result.index = index;
+    result.allTestsSuccessful = allTestsSuccessful;
+    result.someTestSuccessful = someTestSuccessful;
+    result.allTestsFailed = allTestsFailed;
+    result.someTestFailed = someTestFailed;
+    result.testResults.addAll(testResults);
     result.firstException = this.firstException;
     result.lastException = lastException;
 
-		return result;
-	}
+    return result;
+  }
 
-	public static LoopVariable withMaxAttempts(int size) {
-		LoopVariable newLoop = LoopVariable.factory();
-		newLoop.setMaxAttemptsAllowed(size);
-		return newLoop;
-	}
+  public static LoopVariable withMaxAttempts(int size) {
+    LoopVariable newLoop = LoopVariable.factory();
+    newLoop.setMaxAttemptsAllowed(size);
+    return newLoop;
+  }
 
-	public static LoopVariable withInfiniteLoopsPermitted(int size) {
-		LoopVariable newLoop = LoopVariable.factory();
-		newLoop.setInfiniteLoopPermitted();
-		return newLoop;
-	}
+  public static LoopVariable withInfiniteLoopsPermitted(int size) {
+    LoopVariable newLoop = LoopVariable.factory();
+    newLoop.setInfiniteLoopPermitted();
+    return newLoop;
+  }
 
-	public static LoopVariable factory() {
-		return new LoopVariable();
-	}
+  public static LoopVariable factory() {
+    return new LoopVariable();
+  }
 
-	public static LoopVariable factory(int max) {
-		LoopVariable loopVariable = new LoopVariable();
-		loopVariable.setMaxAttemptsAllowed(max);
-		return loopVariable;
-	}
+  public static LoopVariable factory(int max) {
+    LoopVariable loopVariable = new LoopVariable();
+    loopVariable.setMaxAttemptsAllowed(max);
+    return loopVariable;
+  }
 
-	/**
-	 * Checks the whether the loop is still done (that is {@link #done()} has not
-	 * been called) and if the loop has exceeded the maximum attempts (if a max is
-	 * defined).
-	 *
-	 * @return true if the loop is still done.
-	 */
-	public boolean isNeeded() {
-		final boolean needed = !done && !failed && !tooManyAttempts() && !stopWatch.timedOut().hasTimedOut();
-		return needed;
-	}
+  /**
+   * Checks the whether the loop is still done (that is {@link #done()} has not been called) and if the loop has
+   * exceeded the maximum attempts (if a max is defined).
+   *
+   * @return true if the loop is still done.
+   */
+  public boolean isNeeded() {
+    final boolean needed = !done && !failed && !tooManyAttempts() && !stopWatch.timedOut().hasTimedOut();
+    return needed;
+  }
 
-	/**
-	 * Checks the whether the loop is still done (that is {@link #done()} has not
-	 * been called) and if the loop has exceeded the maximum attempts (if a max is
-	 * defined).
-	 *
-	 * @return true if the loop is no longer done.
-	 */
-	public boolean isNotNeeded() {
-		return !isNeeded();
-	}
+  /**
+   * Checks the whether the loop is still done (that is {@link #done()} has not been called) and if the loop has
+   * exceeded the maximum attempts (if a max is defined).
+   *
+   * @return true if the loop is no longer done.
+   */
+  public boolean isNotNeeded() {
+    return !isNeeded();
+  }
 
-	/**
-	 * Synonym for {@link #isNotNeeded() }.
-	 *
-	 * @return true if the loop is no longer done.
-	 */
-	public boolean hasHappened() {
-		return isNotNeeded();
-	}
+  /**
+   * Synonym for {@link #isNotNeeded() }.
+   *
+   * @return true if the loop is no longer done.
+   */
+  public boolean hasHappened() {
+    return isNotNeeded();
+  }
 
-	/**
-	 * Synonym for {@link #isNeeded() }.
-	 *
-	 * @return true if the loop is still done.
-	 */
-	public boolean hasNotHappened() {
-		return isNeeded();
-	}
+  /**
+   * Synonym for {@link #isNeeded() }.
+   *
+   * @return true if the loop is still done.
+   */
+  public boolean hasNotHappened() {
+    return isNeeded();
+  }
 
-	/**
-	 * Informs the LoopVariable that the loop has been successful and is no longer
-	 * needed.
-	 * <p>
-	 * This method is used to indicate that a loop that takes multiple attempts to
-	 * complete one task, has successfully completed that task.</p>
-	 */
-	public void done() {
-		done(true);
-	}
+  /**
+   * Informs the LoopVariable that the loop has been successful and is no longer needed.
+   * <p>
+   * This method is used to indicate that a loop that takes multiple attempts to complete one task, has successfully
+   * completed that task.</p>
+   */
+  public void done() {
+    done(true);
+  }
 
-	/**
-	 * Decides whether the LoopVariable has been successful and is no longer
-	 * needed.
-	 * <p>
-	 * This method is used to indicate that a loop, that takes multiple attempts
-	 * to complete one task, has successfully completed that task.</p>
-	 *
-	 * @param done the value to set done to, if the expression is TRUE then the
-	 * loo is done and no longer done.
-	 */
-	public void done(boolean done) {
-		this.done = done;
-	}
+  /**
+   * Decides whether the LoopVariable has been successful and is no longer needed.
+   * <p>
+   * This method is used to indicate that a loop, that takes multiple attempts to complete one task, has successfully
+   * completed that task.</p>
+   *
+   * @param done the value to set done to, if the expression is TRUE then the loo is done and no longer done.
+   */
+  public void done(boolean done) {
+    this.done = done;
+  }
 
-	/**
-	 * Indicates that an attempt has been started.
-	 *
-	 * <p>
-	 * This method is used to indicate that a loop that takes multiple attempts to
-	 * complete one task, has started an attempt to complete that task. Each cvall
-	 * of {@link #attempt() } counts towards the
-	 * {@link #setMaxAttemptsAllowed(int) maximum attempts} if a maximum has been
-	 * set.</p>
-	 *
-	 * @return
-	 */
-	public boolean attempt() {
-		stopWatch.startIfNeeded();
-		final boolean needed = isNeeded(); // check if it's allowed
-		if (needed) {
-			tries++; // increment the counter as we will make an attempt
-		} else {
-			stopWatch.end();
-		}
-		return needed;
-	}
+  /**
+   * Indicates that an attempt has been started.
+   *
+   * <p>
+   * This method is used to indicate that a loop that takes multiple attempts to complete one task, has started an
+   * attempt to complete that task. Each cvall of {@link #attempt() } counts towards the
+   * {@link #setMaxAttemptsAllowed(int) maximum attempts} if a maximum has been set.</p>
+   *
+   * @return
+   */
+  public boolean attempt() {
+    stopWatch.start();
+    final boolean needed = isNeeded(); // check if it's allowed
+    if (needed) {
+      tries++; // increment the counter as we will make an attempt
+    } else {
+      stopWatch.end();
+    }
+    return needed;
+  }
 
-	/**
-	 * The number of attempts recorded using {@link #attempt() }.
-	 *
-	 * @return the number of attempts started.
-	 */
-	public int attempts() {
-		return tries;
-	}
+  /**
+   * The number of attempts recorded using {@link #attempt() }.
+   *
+   * @return the number of attempts started.
+   */
+  public int attempts() {
+    return tries;
+  }
 
-	/**
-	 * The index of the loop.
-   * 
-   * <p>Intended for use with arrays this is the same as attempts()-1.</p>
-	 *
-	 * @return the number of attempts started.
-	 */
-	public int index() {
-		return attempts()-1;
-	}
+  /**
+   * The index of the loop.
+   *
+   * <p>
+   * Intended for use with arrays so this is the same as attempts()-1 and will be zero(0) during the first loop.</p>
+   *
+   * <p>
+   * Index is incremented at the end of the loop, whereas attempts is incremented at the beginning</p>
+   *
+   * @return the number of attempts started.
+   */
+  public int index() {
+    return index;
+  }
 
-	/**
-	 * Sets the maximum attempts allowed for this loop variable.
-	 *
-	 * <p>
-	 * Maximum attempts will stop a correctly used LoopVariable after the maximum
-	 * attempts by changing {@link #isNeeded() } to false</p>
-	 *
-	 * <p>
-	 * Attempts are registered by calling {@link #attempt() } at the start of each
-	 * loop.</p>
-	 *
-	 * @param maxAttemptsAllowed the number of attempts after which the loop will
-	 * abort.
-	 * @return this object with the configuration changed
-	 */
-	public LoopVariable setMaxAttemptsAllowed(int maxAttemptsAllowed) {
-		if (maxAttemptsAllowed > 0) {
-			limitMaxAttempts = true;
-			this.maxAttemptsAllowed = maxAttemptsAllowed;
-		} else {
-			limitMaxAttempts = false;
-		}
-		return this;
-	}
+  /**
+   * Sets the maximum attempts allowed for this loop variable.
+   *
+   * <p>
+   * Maximum attempts will stop a correctly used LoopVariable after the maximum attempts by changing {@link #isNeeded()
+   * } to false</p>
+   *
+   * <p>
+   * Attempts are registered by calling {@link #attempt() } at the start of each loop.</p>
+   *
+   * @param maxAttemptsAllowed the number of attempts after which the loop will abort.
+   * @return this object with the configuration changed
+   */
+  public LoopVariable setMaxAttemptsAllowed(int maxAttemptsAllowed) {
+    if (maxAttemptsAllowed > 0) {
+      limitMaxAttempts = true;
+      this.maxAttemptsAllowed = maxAttemptsAllowed;
+    } else {
+      limitMaxAttempts = false;
+    }
+    return this;
+  }
 
-	/**
-	 * Removes the default limit from the LoopVariable.
-	 *
-	 * <p>
-	 * By default {@link #isNeeded() } will return false after 1000 attempts. Use
-	 * this method to remove the limit and permit infinite loops.</p>
-	 *
-	 * <p>
-	 * Alternatively you can seta higher, or lower, limit with {@link #setMaxAttemptsAllowed(int)
-	 * }.</p>
-	 *
-	 * @return this object with the configuration changed
-	 */
-	public LoopVariable setInfiniteLoopPermitted() {
-		limitMaxAttempts = false;
-		return this;
-	}
+  /**
+   * Removes the default limit from the LoopVariable.
+   *
+   * <p>
+   * By default {@link #isNeeded() } will return false after 1000 attempts. Use this method to remove the limit and
+   * permit infinite loops.</p>
+   *
+   * <p>
+   * Alternatively you can seta higher, or lower, limit with {@link #setMaxAttemptsAllowed(int)
+   * }.</p>
+   *
+   * @return this object with the configuration changed
+   */
+  public LoopVariable setInfiniteLoopPermitted() {
+    limitMaxAttempts = false;
+    return this;
+  }
 
-	/**
-	 * Returns the time recorded at the start of the loop
-	 *
-	 * @return the time that the loop was initiated
-	 */
-	public Instant getStartTime() {
-		return stopWatch.startTime();
-	}
+  /**
+   * Returns the time recorded at the start of the loop
+   *
+   * @return the time that the loop was initiated
+   */
+  public Instant getStartTime() {
+    return stopWatch.startTime();
+  }
 
-	/**
-	 * Returns the time recorded at the end of the loop
-	 *
-	 * @return the time that the loop was finished
-	 */
-	public Duration elapsedTime() {
-		Duration duration = Duration.between(getStartTime(), getEndTime());
-		return duration;
-	}
+  /**
+   * Returns the time recorded at the end of the loop
+   *
+   * @return the time that the loop was finished
+   */
+  public Duration elapsedTime() {
+    Duration duration = Duration.between(getStartTime(), getEndTime());
+    return duration;
+  }
 
-	/**
-	 * Resets all the loop variables to their default settings so the loop can be
-	 * re-run
-	 *
-	 * Max attempts is not reset.
-	 */
-	public final void reset() {
+  /**
+   * Resets all the loop variables to their default settings so the loop can be re-run
+   *
+   * Max attempts is not reset.
+   */
+  public final void reset() {
     tries = 0;
     done = false;
     stopWatch.blank();
@@ -297,134 +291,132 @@ public class LoopVariable {
     firstException = null;
   }
 
-	/**
-	 * Returns TRUE if the loop will stop after a maximum number of attempts
-	 *
-	 * @return return true is the number of loop attempts is limited
-	 */
-	protected boolean isLimited() {
-		return limitMaxAttempts;
-	}
+  /**
+   * Returns TRUE if the loop will stop after a maximum number of attempts
+   *
+   * @return return true is the number of loop attempts is limited
+   */
+  protected boolean isLimited() {
+    return limitMaxAttempts;
+  }
 
-	/**
-	 * the number of times the loop will be attempted
-	 *
-	 * <p>
-	 * Maybe zero (0) if the loop is set to allow infinite loops</p>
-	 *
-	 * @return the maximum number of loops
-	 */
-	protected int maxAttemptsAllowed() {
-		return maxAttemptsAllowed;
-	}
+  /**
+   * the number of times the loop will be attempted
+   *
+   * <p>
+   * Maybe zero (0) if the loop is set to allow infinite loops</p>
+   *
+   * @return the maximum number of loops
+   */
+  protected int maxAttemptsAllowed() {
+    return maxAttemptsAllowed;
+  }
 
-	/**
-	 * Similar to {@link #attempts() }, this reports the number of loops that have
-	 * been successfully completed.
-	 *
-	 * <p>
-	 * Attempts should be incremented at the start of a loop and successfulLoops
-	 * should be incremented at the end, so attempts and successfulLoops may not
-	 * be the same.
-	 *
-	 * @return the number of successful loops
-	 */
-	public int getIndex() {
-		return index;
-	}
+  /**
+   * Similar to {@link #attempts() }, this reports the number of loops that have been successfully completed.
+   *
+   * <p>
+   * Attempts should be incremented at the start of a loop and successfulLoops should be incremented at the end, so
+   * attempts and successfulLoops may not be the same.
+   *
+   * @return the number of successful loops
+   */
+  public int getIndex() {
+    return index;
+  }
 
-	/**
-	 * increments the successful loop counter
-	 */
-	protected void incrementIndex() {
-		index++;
-	}
+  /**
+   * increments the successful loop counter
+   */
+  protected void incrementIndex() {
+    index++;
+  }
 
-	/**
-	 * Returns the end time of the loop
-	 *
-	 * @return and instant recorded at the end of the loop
-	 */
-	public Instant getEndTime() {
-		return stopWatch.endTime();
-	}
+  /**
+   * Returns the end time of the loop
+   *
+   * @return and instant recorded at the end of the loop
+   */
+  public Instant getEndTime() {
+    return stopWatch.endTime();
+  }
 
-	void addTestResult(Boolean testSuccessful) {
-		allTestsSuccessful &= testSuccessful;
-		someTestSuccessful |= testSuccessful;
-		allTestsFailed &= !testSuccessful;
-		someTestFailed |= !testSuccessful;
-		testResults.add(this.index, testSuccessful);
-		if (testSuccessful) {
-			successfulTests.put(this.index, testSuccessful);
-		} else {
-			failedTests.put(this.index, testSuccessful);
-		}
-	}
+  void addTestResult(Boolean testSuccessful) {
+    allTestsSuccessful &= testSuccessful;
+    someTestSuccessful |= testSuccessful;
+    allTestsFailed &= !testSuccessful;
+    someTestFailed |= !testSuccessful;
+    testResults.add(this.index, testSuccessful);
+    if (testSuccessful) {
+      successfulTests.put(this.index, testSuccessful);
+    } else {
+      failedTests.put(this.index, testSuccessful);
+    }
+  }
 
-	/**
-	 * @return the allTestSuccessful
-	 */
-	public boolean isAllTestsSuccessful() {
-		return allTestsSuccessful;
-	}
+  /**
+   * @return the allTestSuccessful
+   */
+  public boolean isAllTestsSuccessful() {
+    return allTestsSuccessful;
+  }
 
-	/**
-	 * @return the anyTestSuccessful
-	 */
-	public boolean isSomeTestsSuccessful() {
-		return someTestSuccessful;
-	}
-
-	/**
-	 * @return the allTestFailed
-	 */
-	public boolean isAllTestsFailed() {
-		return allTestsFailed;
-	}
-
-	/**
-	 * @return the anyTestFailed
-	 */
-	public boolean isSomeTestsFailed() {
-		return someTestFailed;
-	}
-
-	public void stopTimer() {
-		stopWatch.end();
-	}
-
-	private boolean tooManyAttempts() {
-		if (limitMaxAttempts) {
-			return attempts() >= maxAttemptsAllowed;
-		} else {
-			return false;
-		}
-	}
-
-	public void failed() {
-		this.failed = true;
-	}
-
-	public void setTimeout(Duration limit) {
-		stopWatch.setTimeout(limit);
-	}
-
-	public void setTimeout(Instant limit) {
-		stopWatch.setTimeout(limit);
-	}
-
-	public StopWatch getStopWatch() {
-		return stopWatch;
-	}
-	
-	public boolean hasFailed(){
-		return failed;
-	}
-	
-	public boolean hasSucceeded(){
+  /**
+   * @return the anyTestSuccessful
+   */
+  public boolean isSomeTestsSuccessful() {
     return someTestSuccessful;
-	}
+  }
+
+  /**
+   * @return the allTestFailed
+   */
+  public boolean isAllTestsFailed() {
+    return allTestsFailed;
+  }
+
+  /**
+   * @return the anyTestFailed
+   */
+  public boolean isSomeTestsFailed() {
+    return someTestFailed;
+  }
+
+  public void stopTimer() {
+    stopWatch.end();
+  }
+
+  private boolean tooManyAttempts() {
+    if (limitMaxAttempts) {
+      return attempts() >= maxAttemptsAllowed;
+    } else {
+      return false;
+    }
+  }
+
+  public void failed() {
+    this.failed = true;
+  }
+
+  public void setTimeout(Duration limit) {
+    stopWatch.setTimeout(limit);
+  }
+
+  public void setTimeout(Instant limit) {
+    stopWatch.setTimeout(limit);
+  }
+
+  public StopWatch getStopWatch() {
+    return stopWatch;
+  }
+
+  public boolean hasFailed() {
+    return failed;
+  }
+
+  public boolean hasSucceeded() {
+    return someTestSuccessful;
+  }
 
   public void failedWithException(Exception ex) {
     logException(ex);
@@ -433,7 +425,7 @@ public class LoopVariable {
 
   public synchronized void logException(Exception ex) {
     lastException = ex;
-    if (firstException == null){
+    if (firstException == null) {
       firstException = ex;
     }
   }
@@ -441,6 +433,7 @@ public class LoopVariable {
   public Exception getLastException() {
     return lastException;
   }
+
   public Exception getFirstException() {
     return firstException;
   }
