@@ -56,17 +56,20 @@ public class StopWatch implements Cloneable {
    *
    * @return a new running StopWatch.
    */
-  public static StopWatch start() {
+  public static StopWatch stopwatch() {
     return new StopWatch();
   }
 
   /**
-   * Creates and starts a new StopWatch.
+   * Creates a new StopWatch and starts it.
    *
-   * @return a new running StopWatch.
+   * <p>
+   * Started is the default state of StopWatch so this just returns a new StopWatch.</p>
+   *
+   * @return a new stopped StopWatch.
    */
-  public static StopWatch stopwatch() {
-    return start();
+  public static StopWatch started() {
+    return new StopWatch();
   }
 
   /**
@@ -74,8 +77,8 @@ public class StopWatch implements Cloneable {
    *
    * @return a new stopped StopWatch.
    */
-  protected static StopWatch unstarted() {
-    StopWatch unstarted = start();
+  public static StopWatch unstarted() {
+    StopWatch unstarted = new StopWatch();
     unstarted.startTime = null;
     return unstarted;
   }
@@ -230,12 +233,15 @@ public class StopWatch implements Cloneable {
 
   /**
    * If a timeout has been set with {@link #setTimeout(java.time.Duration) } or {@link #setTimeout(java.time.Instant) },
-   * and the timeout has been exceeded, this method will return true.
+   * and the timeout has been exceeded, this method will return {@link TimeOut#TimedOut}.
    *
    * <p>
-   * Otherwise it will return false.</p>
+   * Otherwise it will return {@link TimeOut#StillGood} or {@link TimeOut#NotLimited}.</p>
    *
-   * @return
+   * <p>
+   * us <code>myTimer.timedOut().hasTimedOut()</code> to easily check for a timeout.</p>
+   *
+   * @return a TimeOut value representing the current time out status including {@link TimeOut#NotLimited}
    */
   public TimeOut timedOut() {
     if (timeOutInstant == null) {
@@ -268,10 +274,16 @@ public class StopWatch implements Cloneable {
     return (StopWatch) super.clone();
   }
 
-  protected void startIfNeeded() {
+  /**
+   * Starts the StopWatch.
+   *
+   * <p>
+   * Only required for unstarted StopWatches and changes nothig if the StopWatch is already running.</p>
+   */
+  protected void start() {
     if (startTime == null) {
       startTime = Instant.now();
-      if (timeOutDuration != null) {
+      if (timeOutDuration != null && timeOutInstant == null) {
         timeOutInstant = startTime.plus(timeOutDuration);
       }
     }
