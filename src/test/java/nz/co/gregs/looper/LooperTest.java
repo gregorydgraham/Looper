@@ -58,8 +58,9 @@ public class LooperTest {
   public void testLoopUntilSuccessHasDefaultValues() {
     Looper looper = Looper.loopUntilSuccess();
     assertThat(looper.attempts(), is(0));
-    assertThat(looper.getSuccessfulLoops(), is(0));
-    assertThat(looper.isInfiniteLoopsPermitted(), is(true));
+    assertThat(looper.getIndex(), is(0));
+    assertThat(looper.getLoopVariable().maxAttemptsAllowed(), is(1000));
+    assertThat(looper.getLoopVariable().willPermitInfiniteLooping(), is(true));
     assertThat(looper.isLimited(), is(false));
     assertThat(looper.getEndTime(), nullValue());
     assertThat(looper.getStartTime(), nullValue());
@@ -74,7 +75,7 @@ public class LooperTest {
   public void testLoopUntilSuccessOrLimitHasDefaultValues() {
     Looper looper = Looper.loopUntilSuccessOrLimit();
     assertThat(looper.attempts(), is(0));
-    assertThat(looper.getSuccessfulLoops(), is(0));
+    assertThat(looper.getIndex(), is(0));
     assertThat(looper.isInfiniteLoopsPermitted(), is(false));
     assertThat(looper.isLimited(), is(true));
     assertThat(looper.getEndTime(), nullValue());
@@ -88,7 +89,7 @@ public class LooperTest {
   public void testLoopUntilFailureHasDefaultValues() {
     Looper looper = Looper.loopUntilFailure();
     assertThat(looper.attempts(), is(0));
-    assertThat(looper.getSuccessfulLoops(), is(0));
+    assertThat(looper.getIndex(), is(0));
     assertThat(looper.isInfiniteLoopsPermitted(), is(true));
     assertThat(looper.isLimited(), is(false));
     assertThat(looper.getEndTime(), nullValue());
@@ -102,7 +103,7 @@ public class LooperTest {
   public void testLoopUntilFailureOrLimitHasDefaultValues() {
     Looper looper = Looper.loopUntilFailureOrLimit();
     assertThat(looper.attempts(), is(0));
-    assertThat(looper.getSuccessfulLoops(), is(0));
+    assertThat(looper.getIndex(), is(0));
     assertThat(looper.isInfiniteLoopsPermitted(), is(false));
     assertThat(looper.isLimited(), is(true));
     assertThat(looper.getEndTime(), nullValue());
@@ -119,7 +120,7 @@ public class LooperTest {
     looper.loop((index) -> {
     });
     assertThat(looper.attempts(), is(1));
-    assertThat(looper.getSuccessfulLoops(), is(1));
+    assertThat(looper.getIndex(), is(1));
     assertThat(looper.isInfiniteLoopsPermitted(), is(false));
     assertThat(looper.isLimited(), is(true));
     assertThat(looper.getEndTime(), greaterThan(then));
@@ -137,7 +138,7 @@ public class LooperTest {
     looper.loop((index) -> {
     });
     assertThat(looper.attempts(), is(1));
-    assertThat(looper.getSuccessfulLoops(), is(1));
+    assertThat(looper.getIndex(), is(1));
     assertThat(looper.isInfiniteLoopsPermitted(), is(false));
     assertThat(looper.isLimited(), is(true));
     assertThat(looper.getEndTime(), greaterThan(Instant.now().minusSeconds(10)));
@@ -147,7 +148,7 @@ public class LooperTest {
     looper.reset();
     // should all be default values
     assertThat(looper.attempts(), is(0));
-    assertThat(looper.getSuccessfulLoops(), is(0));
+    assertThat(looper.getIndex(), is(0));
     assertThat(looper.getEndTime(), nullValue());
     assertThat(looper.getStartTime(), nullValue());
     assertThat(looper.getFirstException(), nullValue());
