@@ -86,7 +86,7 @@ public class LoopVariable {
     return newLoop;
   }
 
-  public static LoopVariable withInfiniteLoopsPermitted(int size) {
+  public static LoopVariable withInfiniteLoopsPermitted() {
     LoopVariable newLoop = LoopVariable.factory();
     newLoop.setInfiniteLoopPermitted();
     return newLoop;
@@ -250,6 +250,15 @@ public class LoopVariable {
   }
 
   /**
+   * Return true if the LoopVariable will not enforce the attempt limit.
+   *
+   * @return True if infinte loops are possible, false otherwise.
+   */
+  public boolean willPermitInfiniteLooping() {
+    return !limitMaxAttempts;
+  }
+
+  /**
    * Returns the time recorded at the start of the loop
    *
    * @return the time that the loop was initiated
@@ -292,12 +301,12 @@ public class LoopVariable {
   }
 
   /**
-   * Returns TRUE if the loop will stop after a maximum number of attempts
+   * Returns TRUE if the loop will stop after a maximum number of attempts or a set amount of time.
    *
-   * @return return true is the number of loop attempts is limited
+   * @return return true is the number of loop attempts is limited but index or time.
    */
   protected boolean isLimited() {
-    return limitMaxAttempts;
+    return limitMaxAttempts||stopWatch.getTimeout()!=null;
   }
 
   /**
@@ -316,8 +325,8 @@ public class LoopVariable {
    * Similar to {@link #attempts() }, this reports the number of loops that have been successfully completed.
    *
    * <p>
-   * Attempts should be incremented at the start of a loop and successfulLoops should be incremented at the end, so
-   * attempts and successfulLoops may not be the same.
+   * Attempts should be incremented at the start of a loop and index should be incremented at the end, so
+   * attempts and index may not be the same.
    *
    * @return the number of successful loops
    */
