@@ -305,7 +305,7 @@ public class Looper {
    * The number of loops attempted.
    *
    * <p>
-   * This may be different from the number of loops successfully completed, use {@link #getSuccessfulLoops()
+   * This may be different from the number of loops successfully completed, use {@link #getIndex()
    * } to for that.</p>
    *
    * <p>
@@ -571,7 +571,19 @@ public class Looper {
     }
   }
 
-  public int getSuccessfulLoops() {
+  /**
+   * Returns the number of loops that have been completed.
+   *
+   * <p>
+   * This reports the index of the loop. The index which is incremented at the end of the loop rather than the beginning
+   * so this will be a different number from {@link attempts()} except at the very start or end.</p>
+   *
+   * <p>
+   * Index is general attempts()-1 and can be used like index of standard for loop.</p>
+   *
+   * @return the current index
+   */
+  public int getIndex() {
     return currentState.getIndex();
   }
 
@@ -579,82 +591,255 @@ public class Looper {
     currentState.incrementIndex();
   }
 
+  /**
+   * Set the Action to be performed within the loop.
+   *
+   * <p>
+   * <code>Action</code> is a <code>{@literal Consumer<LoopVariable>}</code> function that does all the work of the
+   * loop.</p>
+   *
+   * <p>
+   * For instance
+   * <pre>{@literal
+   * looper = Looper.loopUntilSuccessOrLimit(intendedAttempts);
+   * Map<String, Integer> map = new HashMap<>(10);
+   * // Create the method to loop over
+   * action = (state) -> {map.put("" + state.index(), state.index());};
+   * // loop over the action
+   * looper.loop(action);}</pre></p>
+   *
+   * @param action the main body of the loop as a Consumer function
+   * @return this Looper
+   */
   public Looper withAction(Action action) {
     this.action = action;
     return this;
   }
 
+  /**
+   * An added feature of Looper over normal loops is being able to perform an Action after any successful test.
+   *
+   * <p>
+   * After the main Action has been performed, Looper will check the Test that has been supplied and, if it is
+   * successful, execute any SuccessfulTestAction provided with this method.</p>
+   *
+   * <p>
+   * If you need post-processing for any of your successful processing, this is where it goes.</p>
+   *
+   * @param action a <code>{@literal Consumer<LoopVariable>}</code> that will be executed after each successful Test.
+   * @return this Looper
+   */
   public Looper withSuccessfulTestAction(Action action) {
     this.successfulTestAction = action;
     return this;
   }
 
+  /**
+   * An added feature of Looper over normal loops is being able to perform an Action after any FAILED test.
+   *
+   * <p>
+   * After the main Action has been performed, Looper will check the Test that has been supplied and, if it FAILED,
+   * execute any FailedTestAction provided with this method.</p>
+   *
+   * <p>
+   * If you need post-processing for any of your unsuccessful processing, this is where it goes.</p>
+   *
+   * @param action a <code>{@literal Consumer<LoopVariable>}</code> that will be executed after each FAILED Test.
+   * @return this Looper
+   */
   public Looper withFailedTestAction(Action action) {
     this.failedTestAction = action;
     return this;
   }
 
+  /**
+   * Sets the Looper to stop looping once the Test has reported success.
+   *
+   * <p>
+   * No further loops will be attempted, though all normal parts of the current loop will be completed.</p>
+   *
+   * @param stopOnSuccess True to stop on success, otherwise continue processing all loops.
+   * @return this Looper
+   */
   public Looper withStopOnSuccess(boolean stopOnSuccess) {
     this.stopOnSuccess = stopOnSuccess;
     return this;
   }
 
+  /**
+   * Sets the Looper to stop looping once the Test has reported FAILURE.
+   *
+   * <p>
+   * No further loops will be attempted, though all normal parts of the current loop will be completed.</p>
+   *
+   * @param stopOnFailure True to stop on Test FAILURE, otherwise continue processing all loops.
+   * @return this Looper
+   */
   public Looper withStopOnFailure(boolean stopOnFailure) {
     this.stopOnFailure = stopOnFailure;
     return this;
   }
 
+  /**
+   * Set the Test to be checked after Action has completed.
+   *
+   * <p>
+   * Looper allows short-circuiting the loop and for branched processing after the Action and this is provided by a
+   * Test.</p>
+   *
+   * <p>
+   * The Test is a <code>{@literal Function<LoopVariable, Boolean>}</code> that returns true for success and false for
+   * failure.
+   *
+   * @param test The Test that will define success or failure.
+   * @return this Looper
+   */
   public Looper withTest(Test test) {
     this.test = test;
     return this;
   }
 
+  /**
+   * Sets the Action that will be performed after the loop if all tests succeeded.
+   *
+   * <p>
+   * Looper has multiple post-processing options available, use this you want to perform an action only if ALL tests
+   * returned success</p>
+   *
+   * @param action the Action to be perform if ALL tests were successful
+   * @return this Looper
+   */
   public Looper withAllTestsSuccessfulAction(Action action) {
     this.allTestsSuccessfulAction = action;
     return this;
   }
 
+  /**
+   * Sets the Action that will be performed after the loop if any tests succeeded.
+   *
+   * <p>
+   * Looper has multiple post-processing options available, use this you want to perform an action if ANY tests returned
+   * success</p>
+   *
+   * @param action the Action to be perform if only some tests were successful, not all and certainly not none.
+   * @return this Looper
+   */
   public Looper withSomeTestsSuccessfulAction(Action action) {
     this.someTestsSuccessfulAction = action;
     return this;
   }
 
+  /**
+   * Sets the Action that will be performed after the loop if NO tests succeeded.
+   *
+   * <p>
+   * Looper has multiple post-processing options available, use this you want to perform an action if NONE of the tests
+   * returned success</p>
+   *
+   * @param action the Action to be perform if absolutely NONE tests were successful, the complete failure action.
+   * @return this Looper
+   */
   public Looper withAllTestsFailedAction(Action action) {
     this.allTestsFailedAction = action;
     return this;
   }
 
+  /**
+   * Sets the Action that will be performed after the loop if any tests FAILED.
+   *
+   * <p>
+   * Looper has multiple post-processing options available, use this you want to perform an action if ANY tests returned
+   * FAILURE</p>
+   *
+   * @param action the Action to be perform if only SOME tests were FAILED.
+   * @return this Looper
+   */
   public Looper withSomeTestsFailedAction(Action action) {
     this.someTestsFailedAction = action;
     return this;
   }
 
+  /**
+   * Returns true if this Looper is protected from an accidental infinity loop.
+   *
+   * <p>
+   * This is the normal case for Looper.</p>
+   *
+   * @return true if loop protection is configured.
+   */
   public Boolean isLimited() {
     return currentState.isLimited();
   }
 
+  /**
+   * Returns true if this Looper is NOT protected from an accidental infinity loop.
+   *
+   * <p>
+   * This is the normal case for Looper.</p>
+   *
+   * @return true if loop protection is configured.
+   */
   public Boolean isInfiniteLoopsPermitted() {
-    return !currentState.isLimited();
+    return currentState.willPermitInfiniteLooping();
   }
 
+  /**
+   * Returns the time at which the loop was started.
+   *
+   * @return the Instant that the Looper was invoked. All times are approximate.
+   */
   public Instant getStartTime() {
     return currentState.getStartTime();
   }
 
+  /**
+   * Returns the time at which the loop was finished.
+   *
+   * @return the Instant that the Looper was finally finished. All times are approximate.
+   */
   public Instant getEndTime() {
     return currentState.getEndTime();
   }
 
+  /**
+   * Sets a time out on the Looper so that it will stop within reasonable time.
+   *
+   * <p>
+   * Remember to set {@link #withInfiniteLoopsPermitted() } to avoid being limited to only a thousand loops.</p>
+   *
+   * <p>
+   * All times are approximate.</p>
+   *
+   * @param limit the maximum amout of time that the loop can take.
+   * @return this Looper
+   */
   public Looper withTimeout(Duration limit) {
     this.currentState.setTimeout(limit);
     return this;
   }
 
+  /**
+   * Sets a time out on the Looper so that it will stop within reasonable time.
+   *
+   * <p>
+   * Remember to set {@link #withInfiniteLoopsPermitted() } to avoid being limited to only a thousand loops.</p>
+   *
+   * <p>
+   * All times are approximate.</p>
+   *
+   * @param limit the time after which the Looper will stop as soon as possible.
+   * @return this Looper
+   */
   public Looper withTimeout(Instant limit) {
     this.currentState.setTimeout(limit);
     return this;
   }
 
+  /**
+   * Internally the Looper uses a {@link LoopVariable} to maintain state, this method returns that LoopVariable.
+   *
+   * @return the LoopVariable
+   */
   public LoopVariable getLoopVariable() {
     return this.currentState;
   }
