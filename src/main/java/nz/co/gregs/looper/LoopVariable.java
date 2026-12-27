@@ -59,7 +59,25 @@ public class LoopVariable {
   private boolean failed = false;
   private Exception lastException;
   private Exception firstException;
+  
+  private LoopVariable(){
+    
+  }
 
+  /**
+   * Creates a new, unused, LoopVariable.
+   * 
+   * @return a default LoopVariable
+   */
+  public static LoopVariable get() {
+    return new LoopVariable();
+  }
+
+  /**
+   * Creates a duplicate of this LoopVariable.
+   * 
+   * @return an identical LoopVariable
+   */
   protected LoopVariable copy() {
     LoopVariable result = new LoopVariable();
     result.done = done;
@@ -80,26 +98,27 @@ public class LoopVariable {
     return result;
   }
 
+  /**
+   * Creates a new LoopVariable with a limit of size attempts.
+   * 
+   * @param size the expected number of loops
+   * @return a new LoopVariable.
+   */
   public static LoopVariable withMaxAttempts(int size) {
-    LoopVariable newLoop = LoopVariable.factory();
+    LoopVariable newLoop = LoopVariable.get();
     newLoop.setMaxAttemptsAllowed(size);
     return newLoop;
   }
 
+  /**
+   * Creates a new LoopVariable without any protection against infinite loops.
+   * 
+   * @return a new, unsafe, LoopVariable.
+   */
   public static LoopVariable withInfiniteLoopsPermitted() {
-    LoopVariable newLoop = LoopVariable.factory();
+    LoopVariable newLoop = LoopVariable.get();
     newLoop.setInfiniteLoopPermitted();
     return newLoop;
-  }
-
-  public static LoopVariable factory() {
-    return new LoopVariable();
-  }
-
-  public static LoopVariable factory(int max) {
-    LoopVariable loopVariable = new LoopVariable();
-    loopVariable.setMaxAttemptsAllowed(max);
-    return loopVariable;
   }
 
   /**
@@ -171,7 +190,7 @@ public class LoopVariable {
    * attempt to complete that task. Each cvall of {@link #attempt() } counts towards the
    * {@link #setMaxAttemptsAllowed(int) maximum attempts} if a maximum has been set.</p>
    *
-   * @return
+   * @return true if the attempt should be continued, false if a limit has been exceeded
    */
   public boolean attempt() {
     stopWatch.start();
@@ -281,7 +300,7 @@ public class LoopVariable {
   }
 
   /**
-   * Resets all the loop variables to their default settings so the loop can be re-run
+   * Resets all the loop variables to their default settings so the loop can be re-run.
    *
    * Max attempts is not reset.
    */
@@ -367,33 +386,44 @@ public class LoopVariable {
   }
 
   /**
-   * @return the allTestSuccessful
+   * Reports whether every Test check reported success/{@code true}.
+   *
+   * @return true if ALL Test checks reported success/{@code true}, otherwise false.
    */
   public boolean isAllTestsSuccessful() {
     return allTestsSuccessful;
   }
 
   /**
-   * @return the anyTestSuccessful
+   * Reports whether at least one Test check reported success/{@code true}.
+   *
+   * @return true if SOME Test checks reported success/{@code true}, otherwise false.
    */
   public boolean isSomeTestsSuccessful() {
     return someTestSuccessful;
   }
 
   /**
-   * @return the allTestFailed
+   * Reports whether every Test check reported failure/{@code false}.
+   *
+   * @return true if ALL Test checks reported failure/{@code false}, otherwise false.
    */
   public boolean isAllTestsFailed() {
     return allTestsFailed;
   }
 
   /**
-   * @return the anyTestFailed
+   * Reports whether SOME Test check reported failure/{@code false}.
+   *
+   * @return true if SOME Test checks reported failure/{@code false}, otherwise false.
    */
   public boolean isSomeTestsFailed() {
     return someTestFailed;
   }
 
+  /**
+   * Stops the LoopVariables timer, if it is running of course.
+   */
   public void stopTimer() {
     stopWatch.end();
   }
@@ -406,35 +436,82 @@ public class LoopVariable {
     }
   }
 
+  /**
+   * When a Test check has failed, call this method to set the LoopVariable's failure flag.
+   */
   public void failed() {
     this.failed = true;
   }
 
+  /**
+   * This method sets the LoopVariable's time-based limit using a Duration.
+   *
+   * <p>
+   * Please note all times are approximate and there is nothing to be done about that.</p>
+   *
+   * @param limit the Duration after which this Looper will stop as soon as possible.
+   */
   public void setTimeout(Duration limit) {
     stopWatch.setTimeout(limit);
   }
 
+  /**
+   * This method sets the LoopVariable's time-based limit using a Instant.
+   *
+   * <p>
+   * Please note all times are approximate and there is nothing to be done about that.</p>
+   *
+   * @param limit the Instant after which this Looper will stop as soon as possible.
+   */
   public void setTimeout(Instant limit) {
     stopWatch.setTimeout(limit);
   }
 
+  /**
+   * Returns the StopWatch used internally in this LoopVariable.
+   *
+   * @return the StopWatch of this LoopVariable.
+   */
   public StopWatch getStopWatch() {
     return stopWatch;
   }
 
+  /**
+   * Returns whether the LoopVariable's failed flag has been set.
+   *
+   * @return true if the failed flag has been set.
+   */
   public boolean hasFailed() {
     return failed;
   }
 
+  /**
+   * Returns true if a Test result has reported success.
+   *
+   * @return true if a successful test has been indicated using {@link #addTestResult(java.lang.Boolean) }
+   */
   public boolean hasSucceeded() {
     return someTestSuccessful;
   }
 
+  /**
+   * A convenient way to indicate that the loop has failed because of an exception.
+   *
+   * @param ex the exception that indicates failure.
+   */
   public void failedWithException(Exception ex) {
     logException(ex);
     failed();
   }
 
+  /**
+   * If it is necessary to report an exception during a loop, use this method.
+   *
+   * <p>
+   * Use {@link #failedWithException(java.lang.Exception) } if the loop has failed because of the exception.</p>
+   *
+   * @param ex the exception that needs to be reported.
+   */
   public synchronized void logException(Exception ex) {
     lastException = ex;
     if (firstException == null) {
@@ -442,10 +519,20 @@ public class LoopVariable {
     }
   }
 
+  /**
+   * Returns the last excption to be logged, if any.
+   *
+   * @return the last exception from the exception log.
+   */
   public Exception getLastException() {
     return lastException;
   }
 
+  /**
+   * Returns the first exception found in the log.
+   *
+   * @return the first exception logged.
+   */
   public Exception getFirstException() {
     return firstException;
   }

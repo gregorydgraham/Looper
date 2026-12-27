@@ -48,7 +48,7 @@ import java.util.function.Consumer;
  */
 public class Looper {
 
-  private final LoopVariable currentState = new LoopVariable();
+  private final LoopVariable currentState = LoopVariable.get();
 
   private Action action = doNothing();
   private Test test = returnFalse();
@@ -541,12 +541,12 @@ public class Looper {
     while (currentState.attempt()) {
       final LoopVariable currentLoop = currentState.copy();
       action.accept(currentLoop);
-      currentState.addTestResult(test.apply(currentLoop));
       if (currentLoop.getLastException() != null) {
         currentState.logException(currentLoop.getLastException());
         currentState.addTestResult(false);
       }
-      currentState.addTestResult(currentLoop.hasSucceeded());
+      final Boolean testResult = test.apply(currentLoop);
+      currentState.addTestResult(testResult);
       if (currentState.hasSucceeded()) {
         if (stopOnSuccess) {
           currentState.done();
