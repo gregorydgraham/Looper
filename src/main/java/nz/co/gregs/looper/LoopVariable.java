@@ -268,13 +268,16 @@ public class LoopVariable {
   }
 
   /**
-   * Returns the time recorded at the end of the loop
+   * Returns the time the loop has taken.
+   *
+   * <p>
+   * If the loop has ended, this is the duration of the loop. If called during the loop, it will report the partial
+   * duration.</p>
    *
    * @return the time that the loop was finished
    */
   public Duration elapsedTime() {
-    Duration duration = Duration.between(getStartTime(), getEndTime());
-    return duration;
+    return stopWatch.duration();
   }
 
   /**
@@ -306,7 +309,7 @@ public class LoopVariable {
    * @return return true is the number of loop attempts is limited but index or time.
    */
   protected boolean isLimited() {
-    return limitMaxAttempts||stopWatch.getTimeout()!=null;
+    return limitMaxAttempts || stopWatch.getTimeout() != null;
   }
 
   /**
@@ -325,8 +328,8 @@ public class LoopVariable {
    * Similar to {@link #attempts() }, this reports the number of loops that have been successfully completed.
    *
    * <p>
-   * Attempts should be incremented at the start of a loop and index should be incremented at the end, so
-   * attempts and index may not be the same.
+   * Attempts should be incremented at the start of a loop and index should be incremented at the end, so attempts and
+   * index may not be the same.
    *
    * @return the number of successful loops
    */
