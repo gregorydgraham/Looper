@@ -322,6 +322,10 @@ public class Looper {
     return currentState.attempts();
   }
 
+  /**
+   * 
+   * @return 
+   */
   public Duration elapsedTime() {
     return currentState.elapsedTime();
   }
@@ -606,7 +610,8 @@ public class Looper {
    * // Create the method to loop over
    * action = (state) -> {map.put("" + state.index(), state.index());};
    * // loop over the action
-   * looper.loop(action);}</pre></p>
+   * looper.loop(action);}
+   * </pre>
    *
    * @param action the main body of the loop as a Consumer function
    * @return this Looper
@@ -866,10 +871,24 @@ public class Looper {
     }
   }
 
+  /**
+   * Test is used to enable short-circuiting loops and targeted post-processing.
+   *
+   * <p>
+   * Test is a simple {@code Function<LoopVariable, Boolean>}, LoopVariable provides information about the loop and the
+   * Boolean defines success or failure.
+   */
   public static interface Test extends Function<LoopVariable, Boolean> {
 
   }
 
+  /**
+   * Action is the type used by Looper to implement active parts of the loop.
+   *
+   * <p>
+   * Its actual type is {@code Consumer<LoopVariable>} with {@code Consumer} being the STANDARD java functional class
+   * and {@code LoopVariable} being the class used to pass loop data into the Consumer.</p>
+   */
   public static interface Action extends Consumer<LoopVariable> {
 
   }
