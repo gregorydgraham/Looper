@@ -323,8 +323,13 @@ public class Looper {
   }
 
   /**
-   * 
-   * @return 
+   * Returns the time the loop has taken.
+   *
+   * <p>
+   * If the loop has ended, this is the duration of the loop. If called during the loop, it will report the partial
+   * duration.</p>
+   *
+   * @return the time that the loop was finished
    */
   public Duration elapsedTime() {
     return currentState.elapsedTime();
@@ -849,14 +854,32 @@ public class Looper {
     return this.currentState;
   }
 
+  /**
+   * When Looper is set to {@link #withStopOnFailure(boolean) stop after any failure}, {@code hasFailed()} will report
+   * {@code TRUE} if the loop was stopped because of a failure.
+   *
+   * @return TRUE if the Test reported FAILURE when the Looper was set to stop on failure.
+   */
   public boolean hasFailed() {
     return currentState.hasFailed();
   }
 
+  /**
+   * If any exceptions have been {@link LoopVariable#logException(java.lang.Exception) logged}, this method returns the
+   * FIRST logged exception.
+   *
+   * @return the first exception logged during the loop, or null.
+   */
   public Exception getFirstException() {
     return currentState.getFirstException();
   }
 
+  /**
+   * If any exceptions have been {@link LoopVariable#logException(java.lang.Exception) logged}, this method returns the
+   * LAST logged exception.
+   *
+   * @return the last exception logged during the loop, or null.
+   */
   public Exception getLastException() {
     return currentState.getLastException();
   }
