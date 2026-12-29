@@ -32,7 +32,6 @@ package nz.co.gregs.looper;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.function.Consumer;
 import static org.hamcrest.Matchers.*;
 import static org.hamcrest.MatcherAssert.assertThat;
 import org.junit.Test;
