@@ -83,6 +83,9 @@ public enum TimeOut {
    * @param interruptedAction the action to perform after being interrupted, if any.
    */
   public static void of(Duration sleepTime, Consumer<InterruptedException> interruptedAction) {
+    if (sleepTime == null || sleepTime.equals(Duration.ZERO) || sleepTime.isNegative()) {
+      return;
+    }
     try {
       Thread.sleep(sleepTime);
     } catch (InterruptedException ex) {
