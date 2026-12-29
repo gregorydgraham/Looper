@@ -33,8 +33,6 @@ package nz.co.gregs.looper;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.function.Supplier;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 /**
  * A class to manage timing.
@@ -48,7 +46,7 @@ public class StopWatch implements Cloneable {
   private Instant timeOutInstant = null;
   private Duration timeOutDuration;
 
-  private StopWatch() {
+  StopWatch() {
   }
 
   /**
@@ -264,9 +262,13 @@ public class StopWatch implements Cloneable {
     try {
       return clone();
     } catch (CloneNotSupportedException ex) {
-      Logger.getLogger(StopWatch.class.getName()).log(Level.SEVERE, null, ex);
+      StopWatch copy = new StopWatch();
+      copy.endTime = this.endTime;
+      copy.startTime = this.startTime;
+      copy.timeOutDuration = this.timeOutDuration;
+      copy.timeOutInstant = this.timeOutInstant;
+      return copy;
     }
-    return null;
   }
 
   @Override
