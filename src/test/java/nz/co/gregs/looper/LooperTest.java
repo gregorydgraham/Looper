@@ -273,17 +273,50 @@ public class LooperTest {
 
     // check that "success" doesn't have to stop the loop
     looper = Looper
-            .loopUntilSuccessOrLimit(intendedAttemptsTimesTwo)
+            .loopUntilSuccessOrLimit(intendedAttempts)
             .withStopOnSuccess(false);
     looper.loop(
             (state) -> {
             },
             (state) -> {
               // replicates the limiting the loop at intendedAttempts
-              return state.attempts() >= intendedAttempts;
+              return state.attempts() >= intendedAttemptsTimesTwo;
             }
     );
-    assertThat(looper.attempts(), is(intendedAttemptsTimesTwo));
+    assertThat(looper.attempts(), is(intendedAttempts));
+  }
+  /**
+   * Check that Test can be used without stopping the loop.
+   */
+  @Test
+  public void testLoopWithStopOnFailure() {
+    final int intendedAttempts = 10;
+    final int intendedAttemptsTimesTwo = intendedAttempts * 2;
+    // check default behaviour
+    Looper looper = Looper
+            .loopUntilFailureOrLimit(intendedAttemptsTimesTwo);
+    looper.loop(
+            (state) -> {
+            },
+            (state) -> {
+              // replicates the limiting the loop at intendedAttempts
+              return state.attempts() < intendedAttempts;
+            }
+    );
+    assertThat(looper.attempts(), is(intendedAttempts));
+
+    // check that "failure" doesn't have to stop the loop
+    looper = Looper
+            .loopUntilFailureOrLimit(intendedAttempts);
+    looper.loop(
+            (state) -> {
+            },
+            (state) -> {
+              // replicates the limiting the loop at intendedAttempts
+              return state.attempts() < intendedAttemptsTimesTwo;
+            }
+    );
+    assertThat(looper.attempts(), is(intendedAttempts));
   }
 
   /**
