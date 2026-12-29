@@ -134,11 +134,7 @@ public class LoopVariable {
    */
   public boolean isNeeded() {
     boolean needed;
-    if (limitMaxAttempts) {
-      needed = !done && !failed && !tooManyAttempts() && !stopWatch.timedOut().hasTimedOut();
-    } else {
-      needed = !done && !failed && !stopWatch.timedOut().hasTimedOut();
-    }
+    needed = !done && !failed && !tooManyAttempts() && !stopWatch.timedOut().hasTimedOut();
     return needed;
   }
 
@@ -251,11 +247,9 @@ public class LoopVariable {
    * @return this object with the configuration changed
    */
   public LoopVariable setMaxAttemptsAllowed(int maxAttemptsAllowed) {
-    if (maxAttemptsAllowed > 0) {
+    if (maxAttemptsAllowed >= 0) {
       limitMaxAttempts = true;
       this.maxAttemptsAllowed = maxAttemptsAllowed;
-    } else {
-      limitMaxAttempts = false;
     }
     return this;
   }
