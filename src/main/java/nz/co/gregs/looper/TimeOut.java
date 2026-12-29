@@ -67,9 +67,7 @@ public enum TimeOut {
    * @param sleepTime the duration to sleep for.
    */
   public static void of(Duration sleepTime) {
-    of(sleepTime, (ex) -> {
-      /* do nothing */
-    });
+    of(sleepTime, null);
   }
 
   /**
@@ -90,7 +88,9 @@ public enum TimeOut {
       Thread.sleep(sleepTime);
     } catch (InterruptedException ex) {
       Thread.currentThread().interrupt();
-      interruptedAction.accept(ex);
+      if(interruptedAction!=null){
+        interruptedAction.accept(ex);
+      }
     }
   }
 
