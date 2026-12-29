@@ -218,7 +218,7 @@ public class StopWatch implements Cloneable {
    * @param operation the operation that is to be timed.
    * @return the StopWatch that timed the operation
    */
-  public static <RESULT> WithResult<RESULT> timer(Supplier<RESULT> operation) {
+  public static <RESULT> WithResult<RESULT> timed(Supplier<RESULT> operation) {
     WithResult<RESULT> stop = new WithResult<RESULT>();
     RESULT result = operation.get();
     stop.stop();
@@ -334,7 +334,7 @@ public class StopWatch implements Cloneable {
    * A version of StopWatch that can contain the result of an operation.
    *
    * <p>
-   * Use it via the {@link StopWatch#timer(java.util.function.Supplier) } method.</p>
+   * Use it via the {@link StopWatch#timed(java.util.function.Supplier) } method.</p>
    *
    * @param <T> the class of the operations result.
    */

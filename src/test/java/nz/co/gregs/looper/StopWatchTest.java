@@ -333,4 +333,30 @@ public class StopWatchTest {
     }
   }
 
+  /**
+   * Test of timed method, of class StopWatch.
+   */
+  @Test
+  public void testTimed_Supplier() {
+    var timed = StopWatch.timed(()->{
+      TimeOut.shortTimeout();
+      return 5;
+    });
+    assertThat(timed.getResult(), is(5));
+    assertThat(timed.duration(), greaterThan(Duration.ofMillis(9)));
+    assertThat(timed.duration(), lessThan(Duration.ofMillis(20)));
+  }
+
+  /**
+   * Test of timed method, of class StopWatch.
+   */
+  @Test
+  public void testTimed_Runnable() {
+    var timed = StopWatch.timed(()->{
+      TimeOut.shortTimeout();
+    });
+    assertThat(timed.duration(), greaterThan(Duration.ofMillis(9)));
+    assertThat(timed.duration(), lessThan(Duration.ofMillis(20)));
+  }
+
 }
