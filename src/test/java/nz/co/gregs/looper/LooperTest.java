@@ -191,6 +191,72 @@ public class LooperTest {
   }
 
   /**
+   * Check that infinite Looper doesn't stop after a thousand attempts.
+   */
+  @Test
+  public void testInfiniteLooperDoesNotStopAt1000Attempts() {
+    Looper looper = Looper
+            .loopUntilSuccessOrLimit()
+            .withInfiniteLoopsPermitted()
+            .withTest((input)-> input.attempts()>=2000);
+    assertThat(looper.isInfiniteLoopsPermitted(), is(true));
+    looper.loop();
+    assertThat(looper.attempts(), is(2000));
+  }
+
+  /**
+   * Check that a postprocessing action can be performed on success.
+   */
+  @Test
+  public void testWithSuccesfulTestAction() {
+    var resultHolder = new Object(){
+      int result = 0;
+    };
+    Looper looper = Looper
+            .loopUntilSuccessOrLimit(100)
+            .withSuccessfulTestAction((input)->resultHolder.result=input.attempts())
+            .withTest((input)-> input.attempts()>=20);
+    looper.loop();
+    assertThat(looper.attempts(), is(20));
+    assertThat(resultHolder.result, is(20));
+    
+    // check that it's only called once
+    looper = Looper
+            .loopUntilSuccessOrLimit(100)
+            .withSuccessfulTestAction((input)->resultHolder.result++)
+            .withTest((input)-> input.attempts()>=20);
+    looper.loop();
+    assertThat(looper.attempts(), is(20));
+    assertThat(resultHolder.result, is(21));
+  }
+
+  /**
+   * Check that a post-processing action can be performed on success.
+   */
+  @Test
+  public void testWithFailedTestAction() {
+    var resultHolder = new Object(){
+      int result = 0;
+    };
+    Looper looper = Looper
+            .loopUntilFailureOrLimit(100)
+            .withFailedTestAction((input)->resultHolder.result=input.attempts())
+            .withTest((input)-> input.attempts()<20);
+    looper.loop();
+    assertThat(looper.attempts(), is(20));
+    assertThat(resultHolder.result, is(20));
+    
+    // check that it's only called once
+    looper = Looper
+            .loopUntilFailureOrLimit(100)
+            .withFailedTestAction((input)->resultHolder.result++)
+            .withTest((input)-> input.attempts()<20);
+    looper.loop();
+    assertThat(looper.attempts(), is(20));
+    assertThat(resultHolder.result, is(21));
+  }
+
+  /**
    * Check that Action can be used with Looper.
    *
    */
@@ -217,6 +283,89 @@ public class LooperTest {
     looper.loop(action);
     assertThat(looper.attempts(), is(intendedAttempts));
     assertThat(map.size(), is(10));
+  }
+
+  /**
+   * Check that the loop can perform an Action when all tests are successful.
+   */
+  @Test
+  public void testLoopWithActionOnAllTestsSuccessful() {
+    final int intendedAttempts = 10;
+    var resultHolder = new Object() {
+      public int result = 0;
+    };
+    Looper.Test returnTrue = (input) -> {
+      return true;
+    };
+    final Looper.Action doNothing = (state) -> {
+    };
+    final Looper.Action successAction = (input) -> {
+      resultHolder.result++;
+    };
+
+    Looper looper = Looper
+            .loopUntilLimit(intendedAttempts)
+            .withAction(doNothing)
+            .withTest(returnTrue)
+            .withAllTestsSuccessfulAction(successAction);
+    looper.loop();
+
+    assertThat(looper.attempts(), is(intendedAttempts));
+    assertThat(resultHolder.result, is(1));
+
+    // test we can run both SOME and ALL in on Looper
+    resultHolder.result = 0;
+    looper = Looper
+            .loopUntilLimit(intendedAttempts)
+            .withAction(doNothing)
+            .withTest(returnTrue)
+            .withSomeTestsSuccessfulAction(successAction)
+            .withAllTestsSuccessfulAction(successAction);
+    looper.loop();
+
+    assertThat(looper.attempts(), is(intendedAttempts));
+    assertThat(resultHolder.result, is(2));
+  }
+  /**
+   * Check that the loop can perform an Action when all tests failed.
+   */
+  @Test
+  public void testLoopWithActionOnAllTestsFailed() {
+    final int intendedAttempts = 10;
+    var resultHolder = new Object() {
+      public int result = 0;
+    };
+    Looper.Test returnFalse = (input) -> {
+      return false;
+    };
+    final Looper.Action doNothing = (state) -> {
+    };
+    final Looper.Action successAction = (input) -> {
+      resultHolder.result++;
+    };
+
+    Looper looper = Looper
+            .loopUntilLimit(intendedAttempts)
+            .withAction(doNothing)
+            .withTest(returnFalse)
+            .withAllTestsFailedAction(successAction);
+    looper.loop();
+
+    assertThat(looper.attempts(), is(intendedAttempts));
+    assertThat(resultHolder.result, is(1));
+
+    // test we can run both SOME and ALL in on Looper
+    resultHolder.result = 0;
+    looper = Looper
+            .loopUntilLimit(intendedAttempts)
+            .withAction(doNothing)
+            .withTest(returnFalse)
+            .withSomeTestsFailedAction(successAction)
+            .withAllTestsFailedAction(successAction);
+    looper.loop();
+
+    assertThat(looper.attempts(), is(intendedAttempts));
+    assertThat(resultHolder.result, is(2));
   }
 
   /**
@@ -285,6 +434,7 @@ public class LooperTest {
     );
     assertThat(looper.attempts(), is(intendedAttempts));
   }
+
   /**
    * Check that Test can be used without stopping the loop.
    */
@@ -468,5 +618,38 @@ public class LooperTest {
     assertThat(looper.hasFailed(), is(false));
     assertThat(looper.getLoopVariable().getFirstException().getMessage(), is("1"));
     assertThat(looper.getLoopVariable().getLastException().getMessage(), is("" + looper.attempts()));
+  }
+
+  /**
+   * Check that Looper pauses correctly when it has a pause duration.
+   */
+  @Test
+  public void testLoopPausesAsNecessary() {
+    final int intendedAttempts = 10;
+
+    Looper looper = Looper.loopUntilLimit(intendedAttempts);
+    assertThat(looper.attempts(), is(0));
+
+    StopWatch timed = StopWatch.timed(() -> {
+      looper.loop((index) -> {
+        // do nothing 10 times
+      });
+    });
+    assertThat(looper.attempts(), is(intendedAttempts));
+    assertThat(timed.duration().compareTo(Duration.ZERO), greaterThan(0));
+    assertThat(timed.duration().compareTo(Duration.ofMillis(100)), lessThan(0));
+    
+    Looper looper2 = Looper.loopUntilLimit(intendedAttempts)
+            .withPauseBetweenLoopsOf(Duration.ofMillis(10));
+    assertThat(looper2.attempts(), is(0));
+
+    StopWatch timed2 = StopWatch.timed(() -> {
+      looper2.loop((index) -> {
+        // do nothing 10 times
+      });
+    });
+    assertThat(looper2.attempts(), is(intendedAttempts));
+    assertThat(timed2.duration().compareTo(Duration.ZERO), greaterThan(0));
+    assertThat(timed2.duration().compareTo(Duration.ofMillis(100)), greaterThan(0));
   }
 }
