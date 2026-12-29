@@ -681,7 +681,6 @@ public class LoopVariableTest {
    */
   @Test
   public void testAddTestResult() {
-    System.out.println("addTestResult");
     LoopVariable variable = LoopVariable.get();
     assertThat(variable.testResults.size(), is(0));
     variable.addTestResult(true);
