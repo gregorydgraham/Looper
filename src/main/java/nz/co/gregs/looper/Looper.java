@@ -54,10 +54,10 @@ public class Looper {
   private Test test = returnFalse();
   private Boolean stopOnSuccess = true;
   private Boolean stopOnFailure = false;
-  private Action allTestsSuccessfulAction;
-  private Action someTestsSuccessfulAction;
-  private Action allTestsFailedAction;
-  private Action someTestsFailedAction;
+  private Action allTestsSuccessfulAction = doNothing();
+  private Action someTestsSuccessfulAction = doNothing();
+  private Action allTestsFailedAction = doNothing();
+  private Action someTestsFailedAction = doNothing();
   private Action successfulTestAction = doNothing();
   private Action failedTestAction = doNothing();
   private Duration pauseBetweenLoopDuration = Duration.ZERO;
@@ -373,27 +373,6 @@ public class Looper {
   }
 
   /**
-   * Removes the default limit from the loop.
-   *
-   * <p>
-   * By default the loop will terminate after 1000 attempts. Use this method to remove the limit and permit infinite
-   * loops.</p>
-   *
-   * <p>
-   * Alternatively you can set a different limit with {@link #withMaxAttemptsAllowed(int)
-   * } or set a time based limit with {@link #withTimeout(java.time.Duration)} or
-   * {@link #withTimeout(java.time.Instant)}.</p>
-   *
-   * @deprecated use {@link #withInfiniteLoopsPermitted() } instead.
-   * @return this object with the configuration changed
-   */
-  @Deprecated
-  public Looper withInfiniteLoopPermitted() {
-    currentState.setInfiniteLoopPermitted();
-    return this;
-  }
-
-  /**
    * Removes the default limit from the LoopVariable.
    *
    * <p>
@@ -427,7 +406,7 @@ public class Looper {
    * @param action the action to perform with a loop
    */
   public void loop(Action action) {
-    loop(action, returnFalse());
+    this.withAction(action).loop();
   }
 
   /**
@@ -454,84 +433,7 @@ public class Looper {
    * @param test the test to check, if TRUE the loop will be terminated, if FALSE the loop will continue
    */
   public void loop(Action action, Test test) {
-    loop(action, test, doNothing(), doNothing());
-  }
-
-  /**
-   * Performs action until test returns true.
-   *
-   * <p>
-   * This is a re-implementation of the while loop mechanism. Probably not as good as the actual while loop but it was
-   * fun to do.</p>
-   *
-   * <pre>
-   * Looper looper = new Looper();
-   * looper.loop(
-   *   (index) -&gt; {
-   *     // do your processing here
-   *   },
-   *   (index) -&gt; {
-   *     // Check for termination conditions here
-   *     return trueIfTaskCompletedOtherwiseFalse();
-   *   },
-   *   (index) -&gt; {
-   *     // perform any post loop operations here
-   *     System.out.println("Completed loop after "+attempts()+" attempts");
-   *   }
-   * );
-   * </pre>
-   *
-   * @param action the action to perform with a loop
-   * @param test the test to check, if TRUE the loop will be terminated, if FALSE the loop will continue
-   * @param completion the action to perform immediately after the loop
-   */
-  public void loop(Action action, Test test, Action completion) {
-    loop(action, test, completion, completion);
-  }
-
-  /**
-   * Performs action until test returns true.
-   *
-   * <p>
-   * This is a re-implementation of the while loop mechanism. Probably not as good as the actual while loop but it was
-   * fun to do.</p>
-   *
-   * <p>
-   * This method is particularly good for re-attempting operations that failed but may have been affected by transient
-   * issues (network packet loss, broken database, etc).</p>
-   *
-   * <pre>
-   * Looper looper = new Looper();
-   * looper.loop(
-   * (index) -&gt; {
-   *					// do your processing here
-   *				},
-   *				(index) -&gt; {
-   *					// Check for termination conditions here
-   *					return trueIfTaskCompletedOtherwiseFalse();
-   *				},
-   *				(index) -&gt; {
-   *					// perform any post successful loop operations here
-   *					System.out.println("Completed loop successfully after "+attempts()+" attempts");
-   *				}
-   *				(index) -&gt; {
-   *					// perform any post failed loop operations here
-   *					System.out.println("Completed loop without success after "+attempts()+" attempts");
-   *				}
-   *		);
-   * </pre>
-   *
-   * @param action the action to perform with a loop
-   * @param test the test to check, if TRUE the loop will be terminated, if FALSE the loop will continue
-   * @param successfulCompletion the action to perform immediately after the loop if the test is true after completion
-   * @param unsuccessfulCompletion the action to perform immediately after the loop if the test fails after completion
-   */
-  public void loop(Action action, Test test, Action successfulCompletion, Action unsuccessfulCompletion) {
-    this.withAction(action)
-            .withTest(test)
-            .withSomeTestsSuccessfulAction(successfulCompletion)
-            .withAllTestsFailedAction(unsuccessfulCompletion)
-            .loop();
+    this.withAction(action).withTest(test).loop();
   }
 
   /**
