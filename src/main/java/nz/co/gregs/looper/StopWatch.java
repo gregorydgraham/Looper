@@ -210,11 +210,11 @@ public class StopWatch implements Cloneable {
     operation.run();
     stop();
   }
-  
+
   /**
    * Use this StopWatch to time a particular operation.
    *
-   * @param <RESULT>
+   * @param <RESULT> the class that will be returned by the operation
    * @param operation the operation that is to be timed.
    * @return the StopWatch that timed the operation
    */
@@ -225,7 +225,7 @@ public class StopWatch implements Cloneable {
     stop.setResult(result);
     return stop;
   }
-  
+
   /**
    * Use this StopWatch to time a particular operation.
    *
@@ -330,18 +330,31 @@ public class StopWatch implements Cloneable {
     return timeOutInstant;
   }
 
+  /**
+   * A version of StopWatch that can contain the result of an operation.
+   *
+   * <p>
+   * Use it via the {@link StopWatch#timer(java.util.function.Supplier) } method.</p>
+   *
+   * @param <T> the class of the operations result.
+   */
   public static class WithResult<T> extends StopWatch {
-    
-    T result;
 
-    public WithResult() {
+    private T result;
+
+    private WithResult() {
     }
-    
-    private void setResult(T value){
+
+    private void setResult(T value) {
       result = value;
     }
-    
-    public T getResult(){
+
+    /**
+     * Returns the results of the operation.
+     * 
+     * @return the result of the operation.
+     */
+    public T getResult() {
       return result;
     }
   }
