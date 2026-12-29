@@ -546,7 +546,7 @@ public class Looper {
       }
       final Boolean testResult = test.apply(currentLoop);
       currentState.addTestResult(testResult);
-      if (currentState.hasSucceeded()) {
+      if (testResult) {
         if (stopOnSuccess) {
           currentState.done();
         }
