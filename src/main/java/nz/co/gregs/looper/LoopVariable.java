@@ -43,8 +43,10 @@ import java.util.HashMap;
  */
 public class LoopVariable {
 
+  public static final int DEFAULT_LIMIT = 1000;
+
   private boolean done = false;
-  private int maxAttemptsAllowed = 1000;
+  private int maxAttemptsAllowed = DEFAULT_LIMIT;
   private boolean limitMaxAttempts = true;
   private int tries = 0;
   private int index = 0;
@@ -57,16 +59,16 @@ public class LoopVariable {
   HashMap<Integer, Boolean> failedTests = new HashMap<Integer, Boolean>(0);
   private transient StopWatch stopWatch = StopWatch.unstarted();
   private boolean failed = false;
-  private Exception lastException;
-  private Exception firstException;
-  
-  private LoopVariable(){
-    
+  private Exception lastException = null;
+  private Exception firstException = null;
+
+  private LoopVariable() {
+
   }
 
   /**
    * Creates a new, unused, LoopVariable.
-   * 
+   *
    * @return a default LoopVariable
    */
   public static LoopVariable get() {
@@ -75,7 +77,7 @@ public class LoopVariable {
 
   /**
    * Creates a duplicate of this LoopVariable.
-   * 
+   *
    * @return an identical LoopVariable
    */
   protected LoopVariable copy() {
@@ -100,7 +102,7 @@ public class LoopVariable {
 
   /**
    * Creates a new LoopVariable with a limit of size attempts.
-   * 
+   *
    * @param size the expected number of loops
    * @return a new LoopVariable.
    */
@@ -112,7 +114,7 @@ public class LoopVariable {
 
   /**
    * Creates a new LoopVariable without any protection against infinite loops.
-   * 
+   *
    * @return a new, unsafe, LoopVariable.
    */
   public static LoopVariable withInfiniteLoopsPermitted() {
@@ -128,7 +130,12 @@ public class LoopVariable {
    * @return true if the loop is still done.
    */
   public boolean isNeeded() {
-    final boolean needed = !done && !failed && !tooManyAttempts() && !stopWatch.timedOut().hasTimedOut();
+    boolean needed;
+    if (limitMaxAttempts) {
+      needed = !done && !failed && !tooManyAttempts() && !stopWatch.timedOut().hasTimedOut();
+    } else {
+      needed = !done && !failed && !stopWatch.timedOut().hasTimedOut();
+    }
     return needed;
   }
 
@@ -145,19 +152,19 @@ public class LoopVariable {
   /**
    * Synonym for {@link #isNotNeeded() }.
    *
-   * @return true if the loop is no longer done.
+   * @return true if at least one attempt has been made.
    */
   public boolean hasHappened() {
-    return isNotNeeded();
+    return attempts() > 0;
   }
 
   /**
    * Synonym for {@link #isNeeded() }.
    *
-   * @return true if the loop is still done.
+   * @return true if no attempts have been made.
    */
   public boolean hasNotHappened() {
-    return isNeeded();
+    return attempts() == 0;
   }
 
   /**
@@ -232,7 +239,7 @@ public class LoopVariable {
    *
    * <p>
    * Maximum attempts will stop a correctly used LoopVariable after the maximum attempts by changing {@link #isNeeded()
-   * } to false</p>
+   * } to false. Setting a maximum attempts limit automatically turns on infinite loop prevention.</p>
    *
    * <p>
    * Attempts are registered by calling {@link #attempt() } at the start of each loop.</p>
@@ -258,13 +265,32 @@ public class LoopVariable {
    * permit infinite loops.</p>
    *
    * <p>
-   * Alternatively you can seta higher, or lower, limit with {@link #setMaxAttemptsAllowed(int)
+   * Alternatively you can set a higher, or lower, limit with {@link #setMaxAttemptsAllowed(int)
    * }.</p>
    *
    * @return this object with the configuration changed
    */
   public LoopVariable setInfiniteLoopPermitted() {
-    limitMaxAttempts = false;
+    return setInfiniteLoopPermitted(true);
+  }
+
+  /**
+   * Removes or restores the infinite loop prevention LoopVariable.
+   *
+   * <p>
+   * By default {@link #isNeeded() } will return false after 1000 attempts. Use this method to remove the limit and
+   * permit infinite loops.</p>
+   *
+   * <p>
+   * Alternatively you can set a higher, or lower, limit with {@link #setMaxAttemptsAllowed(int)
+   * }.</p>
+   *
+   * @param removeInfiniteLoopProtection pass {@code true} if infinite loops are appropriate, or {@code false} if you
+   * want to restore infinite loop prevention.
+   * @return this object with the configuration changed
+   */
+  public LoopVariable setInfiniteLoopPermitted(boolean removeInfiniteLoopProtection) {
+    limitMaxAttempts = !removeInfiniteLoopProtection;
     return this;
   }
 
@@ -372,7 +398,7 @@ public class LoopVariable {
     return stopWatch.endTime();
   }
 
-  void addTestResult(Boolean testSuccessful) {
+  protected void addTestResult(boolean testSuccessful) {
     allTestsSuccessful &= testSuccessful;
     someTestSuccessful |= testSuccessful;
     allTestsFailed &= !testSuccessful;
@@ -501,6 +527,7 @@ public class LoopVariable {
    */
   public void failedWithException(Exception ex) {
     logException(ex);
+    addTestResult(false);
     failed();
   }
 

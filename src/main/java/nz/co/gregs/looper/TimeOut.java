@@ -30,6 +30,9 @@
  */
 package nz.co.gregs.looper;
 
+import java.time.Duration;
+import java.util.function.Consumer;
+
 /**
  * An enum to indicate that a StopWatch has timed out.
  *
@@ -51,25 +54,72 @@ public enum TimeOut {
   /**
    * A value for StopWatches that have exceeded the timeout by a ridiculous amount of time.
    */
-  MassivelyOver, 
+  MassivelyOver,
   /**
    * If no time-based limit has been set this value should be used.
    */
   NotLimited;
-  
+
+  /**
+   * Method that correctly implements {@link Thread#sleep(Duration)} with proper handling handling of
+   * InterruptedException.
+   *
+   * @param sleepTime the duration to sleep for.
+   */
+  public static void of(Duration sleepTime) {
+    of(sleepTime, (ex) -> {
+      /* do nothing */
+    });
+  }
+
+  /**
+   * Method that correctly implements {@link Thread#sleep(Duration)} with proper handling handling of
+   * InterruptedException.
+   *
+   * <p>
+   * You probably don't need this method.</p>
+   *
+   * @param sleepTime the duration to sleep for.
+   * @param interruptedAction the action to perform after being interrupted, if any.
+   */
+  public static void of(Duration sleepTime, Consumer<InterruptedException> interruptedAction) {
+    try {
+      Thread.sleep(sleepTime);
+    } catch (InterruptedException ex) {
+      Thread.currentThread().interrupt();
+      interruptedAction.accept(ex);
+    }
+  }
+
+  /**
+   * Sleeps the current thread for 10 milliseconds.
+   */
+  public static void shortTimeout() {
+    TimeOut.of(Duration.ofMillis(10));
+  }
+
+  /**
+   * Sleeps the current thread for 3 seconds.
+   */
+  public static void longTimeout() {
+    TimeOut.of(Duration.ofSeconds(3));
+  }
+
   /**
    * The recommended method for ascertaining if the status is "timedout".
+   *
    * @return true if the time limit has been exceeded.
    */
-  public boolean hasTimedOut(){
-    return this.equals(TimedOut)||this.equals(MassivelyOver);
+  public boolean hasTimedOut() {
+    return this.equals(TimedOut) || this.equals(MassivelyOver);
   }
 
   /**
    * The recommended method for ascertaining if the status is "still good".
+   *
    * @return true if this TimeOut is not one of the timed out versions.
    */
-  public boolean hasNotTimedOut(){
+  public boolean hasNotTimedOut() {
     return !hasTimedOut();
   }
 

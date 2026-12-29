@@ -543,7 +543,6 @@ public class Looper {
       action.accept(currentLoop);
       if (currentLoop.getLastException() != null) {
         currentState.logException(currentLoop.getLastException());
-        currentState.addTestResult(false);
       }
       final Boolean testResult = test.apply(currentLoop);
       currentState.addTestResult(testResult);
@@ -886,11 +885,7 @@ public class Looper {
 
   private void pauseBetweenLoops() {
     if (pauseBetweenLoopDuration != null) {
-      try {
-        Thread.sleep(pauseBetweenLoopDuration);
-      } catch (InterruptedException ex) {
-        Thread.currentThread().interrupt();
-      }
+      TimeOut.of(pauseBetweenLoopDuration);
     }
   }
 
