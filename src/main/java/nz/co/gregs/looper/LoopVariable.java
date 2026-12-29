@@ -43,6 +43,9 @@ import java.util.HashMap;
  */
 public class LoopVariable {
 
+  /**
+   * The dafault maximum attempts limit
+   */
   public static final int DEFAULT_LIMIT = 1000;
 
   private boolean done = false;
@@ -398,6 +401,11 @@ public class LoopVariable {
     return stopWatch.endTime();
   }
 
+  /**
+   * record the tests results.
+   * 
+   * @param testSuccessful true or fast depending on the test result.
+   */
   protected void addTestResult(boolean testSuccessful) {
     allTestsSuccessful &= testSuccessful;
     someTestSuccessful |= testSuccessful;
@@ -514,7 +522,7 @@ public class LoopVariable {
   /**
    * Returns true if a Test result has reported success.
    *
-   * @return true if a successful test has been indicated using {@link #addTestResult(java.lang.Boolean) }
+   * @return true if a successful test has been indicated using {@link #addTestResult(boolean) }
    */
   public boolean hasSucceeded() {
     return someTestSuccessful;
