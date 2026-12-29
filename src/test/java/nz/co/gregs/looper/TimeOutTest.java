@@ -68,6 +68,45 @@ public class TimeOutTest {
    * Test of of method, of class TimeOut.
    */
   @Test
+  public void testOfInterruptedExceptionHandling() {
+    var resultHolder = new Object() {
+      int result = 0;
+    };
+    // find our current thread
+    Thread baseThread = Thread.currentThread();
+    // start a thread task to interrupt the current thread
+    Thread.startVirtualThread(() -> {
+      TimeOut.of(Duration.ofMillis(50));
+      baseThread.interrupt();
+    }
+    );
+    // set it waiting with a useful interrupted handler
+    TimeOut.of(
+            Duration.ofSeconds(20),
+            (ex) -> resultHolder.result++
+    );
+    // check that the handler was called
+    assertThat(resultHolder.result, is(1));
+
+    // start a thread task to interrupt the current thread
+    Thread.startVirtualThread(() -> {
+      TimeOut.of(Duration.ofMillis(50));
+      baseThread.interrupt();
+    }
+    );
+    // set it waiting with a useless interrupted handler
+    TimeOut.of(
+            Duration.ofSeconds(20),
+            null
+    );
+    // check that the handler wasn't called
+    assertThat(resultHolder.result, is(1));
+  }
+
+  /**
+   * Test of of method, of class TimeOut.
+   */
+  @Test
   public void testOf_Duration() {
     var before = Instant.now();
     TimeOut.of(null);
@@ -103,20 +142,23 @@ public class TimeOutTest {
     });
     var after = Instant.now();
     assertThat(before.until(after).abs(), lessThan(Duration.ofMillis(5)));
-    assertThat(variable.attempts(),is(0));
+    assertThat(variable.attempts(), is(0));
 
     before = Instant.now();
-    TimeOut.of(Duration.ZERO, (ex)->{});
+    TimeOut.of(Duration.ZERO, (ex) -> {
+    });
     after = Instant.now();
     assertThat(before.until(after).abs(), lessThan(Duration.ofMillis(5)));
 
     before = Instant.now();
-    TimeOut.of(null,(ex)->{});
+    TimeOut.of(null, (ex) -> {
+    });
     after = Instant.now();
     assertThat(before.until(after).abs(), lessThan(Duration.ofMillis(5)));
 
     before = Instant.now();
-    TimeOut.of(Duration.ofMillis(10),(ex)->{});
+    TimeOut.of(Duration.ofMillis(10), (ex) -> {
+    });
     after = Instant.now();
     assertThat(before.until(after).abs(), greaterThan(Duration.ofMillis(9)));
     assertThat(before.until(after).abs(), lessThan(Duration.ofMillis(15)));
@@ -127,23 +169,57 @@ public class TimeOutTest {
    */
   @Test
   public void testShortTimeout() {
-    var before = Instant.now();
-    TimeOut.shortTimeout();
-    var after = Instant.now();
-    assertThat(before.until(after).abs(), greaterThan(Duration.ofMillis(9)));
-    assertThat(before.until(after).abs(), lessThan(Duration.ofMillis(15)));
+    var result = new Object() {
+      Instant before, after;
+    };
+
+    boolean done = false;
+    while (!done) {
+      try {
+        Thread.startVirtualThread(() -> {
+          result.before = Instant.now();
+          TimeOut.shortTimeout();
+          result.after = Instant.now();
+        }).join(Duration.ofSeconds(60));
+        done = true;
+      } catch (InterruptedException ex) {
+        System.out.println("OOPS: shortTimeout Interrupted");
+      }
+    }
+    assertThat(result.before.until(result.after).abs(), greaterThan(Duration.ofMillis(9)));
+    assertThat(result.before.until(result.after).abs(), lessThan(Duration.ofMillis(15)));
   }
 
   /**
    * Test of longTimeout method, of class TimeOut.
+   *
+   * <p>
+   * There is a lot of Thread magic in this to avoid the timeout getting interrupted. I don't know what's going on here
+   * but at least I got to use Thread.join() after 30 years.</p>
+   *
    */
   @Test
   public void testLongTimeout() {
-    var before = Instant.now();
-    TimeOut.longTimeout();
-    var after = Instant.now();
-    assertThat(before.until(after).abs(), greaterThan(Duration.ofSeconds(2)));
-    assertThat(before.until(after).abs(), lessThan(Duration.ofSeconds(4)));
+    var result = new Object() {
+      Instant before, after;
+    };
+    boolean done = false;
+    while (!done) {
+      try {
+        Thread vThread = Thread
+                .ofPlatform()
+                .start(() -> {
+                  result.before = Instant.now();
+                  TimeOut.longTimeout();
+                  result.after = Instant.now();
+                });
+        vThread.join(Duration.ofSeconds(60));
+        done = true;
+      } catch (InterruptedException ex) {
+      }
+    }
+    assertThat(result.before.until(result.after).abs(), greaterThan(Duration.ofSeconds(2)));
+    assertThat(result.before.until(result.after).abs(), lessThan(Duration.ofSeconds(4)));
   }
 
   /**
